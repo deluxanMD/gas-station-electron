@@ -21,7 +21,8 @@ export interface UseFuelDipsFormReturn {
 
 // Body of POST /fuel-dips. Volumes are litres, as the API stores.
 export interface FuelDipsRequest {
-  shiftClientId: string;
+  // The business day (YYYY-MM-DD) it belongs to; there is no shift.
+  businessDate: string;
   userId: number;
   dipAt: string;
   regularTcVolume: number;

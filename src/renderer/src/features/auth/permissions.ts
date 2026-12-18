@@ -22,7 +22,8 @@ export const ACCESS = {
       UserRole.Supervisor,
       UserRole.Cashier,
     ],
-    trackShift: [UserRole.Manager, UserRole.Supervisor, UserRole.Cashier],
+    // Only cashiers have shifts: they start and stop one on a till.
+    trackShift: [UserRole.Cashier],
   },
   'wetstock-management': {
     view: [UserRole.Owner, UserRole.Manager, UserRole.Supervisor],

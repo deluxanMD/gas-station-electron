@@ -76,4 +76,14 @@ export const MIGRATIONS: readonly string[] = [
   ALTER TABLE local_shift ADD COLUMN user_name TEXT;
   ALTER TABLE local_shift ADD COLUMN role TEXT;
   `,
+  `
+  -- Which till and slot of the day a shift covers, and the business date it belongs to. Null on shifts made before
+  -- tills existed. A till has one shift per slot and date on this device, as it does on the server.
+  ALTER TABLE local_shift ADD COLUMN till_number INTEGER;
+  ALTER TABLE local_shift ADD COLUMN slot_number INTEGER;
+  ALTER TABLE local_shift ADD COLUMN business_date TEXT;
+
+  CREATE UNIQUE INDEX local_shift_till_slot_day
+    ON local_shift (business_date, slot_number, till_number) WHERE till_number IS NOT NULL;
+  `,
 ];

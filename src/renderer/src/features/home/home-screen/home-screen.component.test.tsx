@@ -3,6 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import type { ModuleId } from '@/features/auth/types';
 import { useAuthStore } from '@/features/auth/auth-store';
+import { TILL_COUNT } from '@/features/shift/constants';
 import { useShiftStore } from '@/features/shift/shift-store';
 import { resetShiftStore, seedOpenShift } from '@/features/shift/test-utils';
 import { HomeScreen } from '@/features/home/home-screen';
@@ -27,6 +28,11 @@ async function renderHome(
       onSelectModule={onSelectModule}
     />,
   );
+}
+
+async function pickTillAndSlot(till: number, slot: number): Promise<void> {
+  await page.getByRole('button', { name: `Till ${till}` }).click();
+  await page.getByRole('button', { name: `Slot ${slot}` }).click();
 }
 
 describe('HomeScreen modules by role (real browser)', () => {
@@ -76,17 +82,20 @@ describe('HomeScreen shift (real browser)', () => {
     installFakeDevice();
     await renderHome();
 
+    await pickTillAndSlot(2, 3);
     await page.getByRole('button', { name: 'Start shift' }).click();
 
     await expect.element(page.getByText(/Shift started at/)).toBeVisible();
+    await expect.element(page.getByText(/Till 2, slot 3/)).toBeVisible();
     await expect
       .element(page.getByRole('button', { name: 'Start shift' }))
       .not.toBeInTheDocument();
     // The shift starts on this device; the server is told later.
-    expect(window.api.shifts.start).toHaveBeenCalledWith(4, {
-      userName: 'u1',
-      role: 'CASHIER',
-    });
+    expect(window.api.shifts.start).toHaveBeenCalledWith(
+      4,
+      { tillNumber: 2, slotNumber: 3 },
+      { userName: 'u1', role: 'CASHIER' },
+    );
   });
 
   it('shows why a shift could not be started and keeps the button', async () => {
@@ -95,6 +104,7 @@ describe('HomeScreen shift (real browser)', () => {
     installFakeDevice().failNextStart('Database down');
     await renderHome();
 
+    await pickTillAndSlot(1, 1);
     await page.getByRole('button', { name: 'Start shift' }).click();
 
     await expect.element(page.getByText('Database down')).toBeVisible();
@@ -146,29 +156,59 @@ describe('HomeScreen shift (real browser)', () => {
     await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   });
 
-  it('starts a shift for a manager like any tracked role', async () => {
-    signInAs('MANAGER');
+  it('needs a till and a slot before the shift can be started', async () => {
+    signInAs('CASHIER');
     useShiftStore.setState({ current: { status: 'none' } });
+    installFakeDevice();
+    await renderHome();
+
+    const start = page.getByRole('button', { name: 'Start shift' });
+    await expect.element(start).toBeDisabled();
+    // A slot is chosen for a till, so none can be picked before one.
+    await expect
+      .element(page.getByRole('button', { name: 'Slot 1' }))
+      .toBeDisabled();
+
+    await page.getByRole('button', { name: 'Till 1' }).click();
+    await expect.element(start).toBeDisabled();
+
+    await page.getByRole('button', { name: 'Slot 2' }).click();
+    await expect.element(start).toBeEnabled();
+  });
+
+  it('offers the cashier every till of the shop in 3 slots', async () => {
+    signInAs('CASHIER');
+    useShiftStore.setState({ current: { status: 'none' } });
+    installFakeDevice();
     await renderHome();
 
     await expect
-      .element(page.getByRole('button', { name: 'Start shift' }))
+      .element(page.getByRole('button', { name: 'Till 1' }))
       .toBeVisible();
+    expect(
+      page.getByRole('button', { name: /^Till \d+$/ }).elements(),
+    ).toHaveLength(TILL_COUNT);
+    expect(
+      page.getByRole('button', { name: /^Slot \d+$/ }).elements(),
+    ).toHaveLength(3);
   });
 
-  it('asks a manager to confirm closing the shift', async () => {
-    signInAs('MANAGER');
-    seedOpenShift();
-    const onSelectModule = vi.fn();
-    await renderHome(onSelectModule);
+  it.each(['MANAGER', 'SUPERVISOR'])(
+    'gives a %s no shift to start or close',
+    async (role) => {
+      signInAs(role);
+      useShiftStore.setState({ current: { status: 'none' } });
+      const onSelectModule = vi.fn();
+      await renderHome(onSelectModule);
 
-    await page.getByRole('button', { name: 'Daily Shift' }).click();
-
-    await expect
-      .element(page.getByRole('dialog', { name: 'Ready to close your shift?' }))
-      .toBeVisible();
-    expect(onSelectModule).not.toHaveBeenCalled();
-  });
+      await expect
+        .element(page.getByRole('button', { name: 'Start shift' }))
+        .not.toBeInTheDocument();
+      await page.getByRole('button', { name: /^Daily Shift/ }).click();
+      expect(onSelectModule).toHaveBeenCalledWith('daily-shift');
+      await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
+    },
+  );
 
   it('has no shift controls or closing prompt for an owner', async () => {
     signInAs('OWNER');

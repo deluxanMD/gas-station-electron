@@ -1,4 +1,4 @@
-import type { LocalShift } from '@/lib/ipc';
+import type { LocalShift, ShiftTill } from '@/lib/ipc';
 
 // A shift as this device knows it; `id` is null until the server has confirmed the start.
 export type Shift = LocalShift;
@@ -12,6 +12,10 @@ export interface ServerShift {
   userId: number;
   startTime: string;
   endTime: string | null;
+  // Null for a shift started before tills existed.
+  tillNumber: number | null;
+  slotNumber: number | null;
+  businessDate: string | null;
 }
 
 export interface ShiftWithUser extends ServerShift {
@@ -28,6 +32,9 @@ export interface ReviewShift {
   userName: string;
   startTime: string;
   endTime: string | null;
+  tillNumber: number | null;
+  slotNumber: number | null;
+  businessDate: string | null;
   // True when this device holds the shift's records, so totals can be summed here.
   onDevice: boolean;
 }
@@ -44,10 +51,13 @@ export interface ShiftStoreState {
 }
 
 export interface UseStartShift {
-  start: () => void;
+  start: (till: ShiftTill) => void;
   starting: boolean;
   error: string | null;
 }
+
+// Which till and slot of today already have a shift, as "till-slot", so the cashier can pick a free one.
+export type TakenTills = ReadonlySet<string>;
 
 export interface UseFinishShift {
   finish: () => void;
@@ -91,4 +101,11 @@ export interface ConsolidatedShifts {
   creditTotals: ConsolidatedCreditTotals;
   dailySummary: ConsolidatedDailySummary;
   payoutsAndCash: ConsolidatedPayoutsAndCash;
+}
+
+// Who saves a day's records and which business day they belong to (the supervisor's and manager's have no shift).
+export interface DayRecordIds {
+  userId: number;
+  // YYYY-MM-DD in the device's local time.
+  businessDate: string;
 }

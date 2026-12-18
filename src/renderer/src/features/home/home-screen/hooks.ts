@@ -3,7 +3,11 @@ import { useAuthStore } from '@/features/auth/auth-store';
 import { useCan } from '@/features/auth/hooks';
 import { hasPermission } from '@/features/auth/permissions';
 import type { ModuleId } from '@/features/auth/types';
-import { loadCurrentShift, useStartShift } from '@/features/shift/hooks';
+import {
+  loadCurrentShift,
+  useStartShift,
+  useTakenTills,
+} from '@/features/shift/hooks';
 import { useShiftStore } from '@/features/shift/shift-store';
 import { DAILY_SHIFT_MODULE_ID, MODULES } from './constants';
 import type { UseModuleSelection, UseShiftHeader } from './types';
@@ -18,12 +22,14 @@ export function useShiftHeader(): UseShiftHeader {
   const current = useShiftStore((s) => s.current);
   const dbUserId = useAuthStore((s) => s.dbUserId);
   const startShift = useStartShift();
+  // Only worth asking while the cashier is choosing a till.
+  const taken = useTakenTills(current.status === 'none');
 
   const retry = (): void => {
     if (dbUserId !== null) void loadCurrentShift(dbUserId);
   };
 
-  return { ...startShift, current, retry };
+  return { ...startShift, current, taken, retry };
 }
 
 // For shift-tracked roles Daily Shift ends the shift, so it needs an open one

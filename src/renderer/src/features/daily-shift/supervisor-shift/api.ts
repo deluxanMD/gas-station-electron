@@ -3,10 +3,11 @@ import { buildFuelRequest } from './supervisor-shift-step-two/api';
 import { buildFuelDeliveryRequest } from './supervisor-shift-step-three/api';
 import { buildFuelDipsRequest } from './supervisor-shift-step-four/api';
 import type { FuelData, FuelDeliveryEntry, FuelDipsData } from './types';
+import type { DayRecordIds } from '@/features/shift/types';
 
 // What the steps collected, as records for the sync engine to send: fuel, the delivery if one was entered, dips.
 export function buildSupervisorWrites(
-  ids: { shiftClientId: string; userId: number },
+  ids: DayRecordIds,
   data: {
     fuel: FuelData;
     fuelDelivery: FuelDeliveryEntry | null;

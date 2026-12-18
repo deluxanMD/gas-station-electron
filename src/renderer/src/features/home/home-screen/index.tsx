@@ -33,6 +33,7 @@ export function HomeScreen({
               onStart={shift.start}
               starting={shift.starting}
               startError={shift.error}
+              taken={shift.taken}
               onRetry={shift.retry}
             />
           </Can>

@@ -5,7 +5,7 @@ describe('buildFuelDeliveryRequest', () => {
   it('converts hundredths to litres', () => {
     expect(
       buildFuelDeliveryRequest(
-        { shiftClientId: 'c3', userId: 8 },
+        { businessDate: '2026-11-09', userId: 8 },
         {
           date: '2026-11-08',
           bolNumber: 'BOL-1',
@@ -16,7 +16,7 @@ describe('buildFuelDeliveryRequest', () => {
         },
       ),
     ).toEqual({
-      shiftClientId: 'c3',
+      businessDate: '2026-11-09',
       userId: 8,
       deliveryDate: '2026-11-08',
       bolNumber: 'BOL-1',

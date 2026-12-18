@@ -2,11 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { useAuthStore } from '@/features/auth/auth-store';
-import {
-  resetShiftStore,
-  seedOpenShift,
-  SHIFT_CLIENT_ID,
-} from '@/features/shift/test-utils';
+import { resetShiftStore } from '@/features/shift/test-utils';
 import { installFakeDevice, uninstallFakeDevice } from '@/test/fake-device';
 import type { FakeDevice } from '@/test/fake-device';
 import { DailyShiftScreen } from '@/features/daily-shift/daily-shift-screen';
@@ -33,6 +29,7 @@ async function openReconciliationStep(
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
 
+  await page.getByLabelText('Shift #').fill('9');
   for (const denomination of SCRATCH_DENOMINATIONS) {
     await page.getByLabelText(`$${denomination} close`).fill('0');
     await page.getByLabelText(`$${denomination} activations`).fill('0');
@@ -68,9 +65,7 @@ async function fillBullFigures(): Promise<void> {
 }
 
 describe('Lotto Reconciliation window (real browser)', () => {
-  beforeEach(() => {
-    seedOpenShift();
-  });
+  beforeEach(() => {});
 
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -135,8 +130,9 @@ describe('Lotto Reconciliation window (real browser)', () => {
 
     await page.getByRole('button', { name: 'Post and Close' }).click();
     await vi.waitFor(() => expect(exited).toBe(true));
-    // Managers work inside a tracked shift, so Post and Close ends it.
-    expect(device.finished[0].clientId).toBe(SHIFT_CLIENT_ID);
+    // Managers have no shift: the day's records are saved under the business date and nothing is closed.
+    expect(device.savedDays).toHaveLength(1);
+    expect(device.finished).toHaveLength(0);
     expect(savedBody('lotto-reconciliations')).toMatchObject({
       bullock: 80_000,
       bullPayouts: 10_000,
@@ -145,7 +141,7 @@ describe('Lotto Reconciliation window (real browser)', () => {
       attribution: null,
       total: 0,
     });
-    // The finished shift's figures are cleared for the next one.
+    // The saved day's figures are cleared for the next one.
     expect(useManagerShiftStore.getState().lottoReconciliation).toBeNull();
   });
 
@@ -183,7 +179,7 @@ describe('Lotto Reconciliation window (real browser)', () => {
     await page.getByRole('combobox').selectOptions('previous-day');
 
     // Nothing has been saved while walking the steps.
-    expect(device.finished).toHaveLength(0);
+    expect(device.savedDays).toHaveLength(0);
 
     await page.getByRole('button', { name: 'Post and Close' }).click();
     await vi.waitFor(() => expect(exited).toBe(true));
@@ -209,10 +205,11 @@ describe('Lotto Reconciliation window (real browser)', () => {
       activationsCount: 5,
     });
     const lotto = savedBody('lotto-reports') as {
-      shiftClientId: string;
+      businessDate: string;
       slips: { slipType: string; amounts: Record<string, number> }[];
     };
-    expect(lotto.shiftClientId).toBe(SHIFT_CLIENT_ID);
+    expect(lotto.businessDate).toBe(scratch.businessDate);
+    expect(lotto).not.toHaveProperty('shiftClientId');
     expect(lotto.slips.map((slip) => slip.slipType)).toEqual([
       'PREVIOUS_DAY',
       'YESTERDAY',
@@ -221,7 +218,7 @@ describe('Lotto Reconciliation window (real browser)', () => {
     ]);
     expect(lotto.slips[3].amounts.onlineNetSales).toBe(100_000);
     expect(savedBody('lotto-reconciliations')).toEqual({
-      shiftClientId: SHIFT_CLIENT_ID,
+      businessDate: scratch.businessDate,
       userId: 3,
       bullock: 80_000,
       bullPayouts: 10_000,
@@ -262,10 +259,10 @@ describe('Lotto Reconciliation window (real browser)', () => {
 
     await expect.element(page.getByText('Disk full')).toBeVisible();
     expect(exited).toBe(false);
-    expect(device.finished).toHaveLength(0);
+    expect(device.savedDays).toHaveLength(0);
 
     await page.getByRole('button', { name: 'Post and Close' }).click();
     await vi.waitFor(() => expect(exited).toBe(true));
-    expect(device.finished).toHaveLength(1);
+    expect(device.savedDays).toHaveLength(1);
   });
 });

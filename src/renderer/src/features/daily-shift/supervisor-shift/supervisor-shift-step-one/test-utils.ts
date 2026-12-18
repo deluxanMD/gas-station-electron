@@ -9,6 +9,9 @@ export const TODAY_SHIFTS: ShiftWithUser[] = [
     userName: 'cashier1',
     startTime: '2026-11-09T08:00:00.000Z',
     endTime: '2026-11-09T16:00:00.000Z',
+    tillNumber: 1,
+    slotNumber: 1,
+    businessDate: '2026-11-09',
   },
   {
     id: 12,
@@ -17,6 +20,9 @@ export const TODAY_SHIFTS: ShiftWithUser[] = [
     userName: 'cashier2',
     startTime: '2026-11-09T16:00:00.000Z',
     endTime: null,
+    tillNumber: 2,
+    slotNumber: 1,
+    businessDate: '2026-11-09',
   },
 ];
 

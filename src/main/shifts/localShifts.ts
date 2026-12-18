@@ -6,7 +6,9 @@ import type {
   LocalConsolidation,
   LocalShift,
   LocalShiftWithUser,
+  SaveDayInput,
   ShiftOwner,
+  ShiftTill,
   TodayShiftsQuery,
 } from '../../shared/ipc';
 import type { Outbox } from '../outbox/outbox';
@@ -24,12 +26,16 @@ interface LocalShiftRow {
   server_id: number | null;
   user_name: string | null;
   role: string | null;
+  till_number: number | null;
+  slot_number: number | null;
+  business_date: string | null;
 }
 
 const SELECT_SHIFT = `
   SELECT s.client_id, s.user_id, s.start_time, s.end_time, m.server_id,
          COALESCE(s.user_name, c.user_id) AS user_name,
-         COALESCE(s.role, c.role) AS role
+         COALESCE(s.role, c.role) AS role,
+         s.till_number, s.slot_number, s.business_date
   FROM local_shift s
   LEFT JOIN credential c ON c.db_user_id = s.user_id
   LEFT JOIN shift_map m ON m.client_id = s.client_id`;
@@ -44,7 +50,17 @@ function toShift(row: LocalShiftRow): LocalShift {
     userId: row.user_id,
     startTime: row.start_time,
     endTime: row.end_time,
+    tillNumber: row.till_number,
+    slotNumber: row.slot_number,
+    businessDate: row.business_date,
   };
+}
+
+const pad = (n: number): string => String(n).padStart(2, '0');
+
+// The business date of a shift started now: the calendar date on this device, which sits in the shop.
+function businessDateOf(date: Date): string {
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}`;
 }
 
 /**
@@ -74,21 +90,29 @@ export class LocalShifts {
     return toShift(row);
   }
 
-  start(userId: number, who?: ShiftOwner): LocalShift {
+  start(userId: number, till: ShiftTill, who?: ShiftOwner): LocalShift {
     return this.db.transaction((): LocalShift => {
       const open = this.current(userId);
       if (open) return open;
 
       const clientId = this.newId();
-      const startTime = this.now().toISOString();
-      this.insert(clientId, userId, startTime, who);
+      const now = this.now();
+      const startTime = now.toISOString();
+      const businessDate = businessDateOf(now);
+      // The server enforces this too, but a start made offline would only learn of a clash when it syncs.
+      if (this.isTaken(till, businessDate)) {
+        throw new Error(
+          `Till ${till.tillNumber} already has a shift for slot ${till.slotNumber} today.`,
+        );
+      }
+      this.insert(clientId, userId, startTime, who, { ...till, businessDate });
       this.outbox.enqueue({
         userId,
         shiftClientId: clientId,
         entity: SHIFT_START_ENTITY,
         method: 'POST',
         path: 'shifts',
-        payload: { userId, clientId, startTime },
+        payload: { userId, clientId, startTime, ...till, businessDate },
       });
       return this.get(clientId);
     })();
@@ -104,10 +128,21 @@ export class LocalShifts {
       if (open) return open;
 
       const clientId = input.clientId ?? this.newId();
-      this.insert(clientId, input.userId, input.startTime, {
-        userName: input.userName ?? null,
-        role: input.role ?? null,
-      });
+      const till =
+        input.tillNumber && input.slotNumber && input.businessDate
+          ? {
+              tillNumber: input.tillNumber,
+              slotNumber: input.slotNumber,
+              businessDate: input.businessDate,
+            }
+          : undefined;
+      this.insert(
+        clientId,
+        input.userId,
+        input.startTime,
+        { userName: input.userName ?? null, role: input.role ?? null },
+        till,
+      );
       this.db
         .prepare(
           `INSERT INTO shift_map (client_id, server_id) VALUES (?, ?)
@@ -125,6 +160,11 @@ export class LocalShifts {
             userId: input.userId,
             clientId,
             startTime: input.startTime,
+            // A shift from before tills has none; the server answers with that open shift as it is and ignores
+            // these, but still validates them.
+            tillNumber: input.tillNumber ?? 1,
+            slotNumber: input.slotNumber ?? 1,
+            ...(input.businessDate ? { businessDate: input.businessDate } : {}),
           },
         });
       }
@@ -169,6 +209,24 @@ export class LocalShifts {
     })();
   }
 
+  /**
+   * Queues a day's records (the supervisor's and manager's), which belong to no shift: they go out in any order and
+   * need no shift start first. All of them are saved, or none, in one transaction.
+   */
+  saveDay({ userId, writes }: SaveDayInput): void {
+    this.db.transaction((): void => {
+      for (const write of writes) {
+        this.outbox.enqueue({
+          userId,
+          entity: write.entity,
+          method: 'POST',
+          path: write.path,
+          payload: write.payload,
+        });
+      }
+    })();
+  }
+
   /** The shifts this device holds that started in the range, for the review lists. */
   today(query: TodayShiftsQuery): LocalShiftWithUser[] {
     const rows = this.db
@@ -187,16 +245,29 @@ export class LocalShifts {
     return consolidate(this.outbox.entriesForShifts(clientIds), clientIds);
   }
 
+  private isTaken(till: ShiftTill, businessDate: string): boolean {
+    return (
+      this.db
+        .prepare(
+          `SELECT 1 FROM local_shift
+           WHERE business_date = ? AND slot_number = ? AND till_number = ?`,
+        )
+        .get(businessDate, till.slotNumber, till.tillNumber) !== undefined
+    );
+  }
+
   private insert(
     clientId: string,
     userId: number,
     startTime: string,
     who?: { userName: string | null; role: string | null },
+    till?: ShiftTill & { businessDate: string },
   ): void {
     this.db
       .prepare(
-        `INSERT INTO local_shift (client_id, user_id, start_time, created_at, user_name, role)
-         VALUES (?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO local_shift
+           (client_id, user_id, start_time, created_at, user_name, role, till_number, slot_number, business_date)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         clientId,
@@ -205,6 +276,9 @@ export class LocalShifts {
         this.now().toISOString(),
         who?.userName ?? null,
         who?.role ?? null,
+        till?.tillNumber ?? null,
+        till?.slotNumber ?? null,
+        till?.businessDate ?? null,
       );
   }
 }

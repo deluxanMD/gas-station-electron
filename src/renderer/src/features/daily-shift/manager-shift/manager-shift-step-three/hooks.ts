@@ -1,7 +1,6 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useEffect } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
-import { useOpenShift } from '@/features/shift/hooks';
 import { useManagerShiftStore } from '@/features/daily-shift/manager-shift/manager-shift-store';
 import { fetchLatestScratchTickets } from './api';
 import { EMPTY_SCRATCH_TICKETS, SCRATCH_DENOMINATIONS } from './constants';
@@ -37,11 +36,7 @@ export function useScratchTicketsForm({
   onNext,
 }: UseScratchTicketsFormOptions): UseScratchTicketsFormReturn {
   const saved = useManagerShiftStore((s) => s.scratchTickets);
-  const openShift = useOpenShift();
   const setScratchTickets = useManagerShiftStore((s) => s.setScratchTickets);
-
-  // The server's id for the shift, once known; a shift started offline has none yet, so the manager enters it.
-  const prefill = (openShift?.id ?? null) === null ? '' : String(openShift?.id);
 
   const defaultValues: ScratchTicketsValues = saved
     ? {
@@ -54,8 +49,6 @@ export function useScratchTicketsForm({
       }
     : {
         ...EMPTY_SCRATCH_TICKETS,
-        // The sheet is for the shift in progress; still editable.
-        shiftNumber: prefill,
       };
 
   const form = useForm<ScratchTicketsValues>({
@@ -127,6 +120,5 @@ export function useScratchTicketsForm({
     handleSubmit,
     calculations,
     totalAmountCents,
-    shiftNumberLocked: prefill !== '',
   };
 }

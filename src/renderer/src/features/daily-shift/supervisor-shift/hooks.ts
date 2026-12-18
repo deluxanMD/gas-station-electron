@@ -1,7 +1,7 @@
 import { useState } from 'react';
-import { useCan } from '@/features/auth/hooks';
-import { useOpenShift } from '@/features/shift/hooks';
-import { finishShift } from '@/features/shift/local';
+import { useAuthStore } from '@/features/auth/auth-store';
+import { saveDayRecords } from '@/features/shift/local';
+import { localDateString } from '@/lib/date';
 import { useSupervisorShiftStore } from './supervisor-shift-store';
 import { buildSupervisorWrites } from './api';
 import type { UseFinishSupervisorShift, UseStepper } from './types';
@@ -18,24 +18,19 @@ export function useStepper(stepCount: number): UseStepper {
   };
 }
 
-// The last step: saves what the steps collected and closes the shift, on this
-// device; the sync engine sends it to the server when it can be reached.
+// The last step: saves what the steps collected, under today's business date, on this device; the sync engine sends it
+// to the server when it can be reached. The supervisor has no shift to open or close.
 export function useFinishSupervisorShift(
   onExit: () => void,
 ): UseFinishSupervisorShift {
-  const shift = useOpenShift();
-  const tracksShift = useCan('daily-shift', 'trackShift');
+  const dbUserId = useAuthStore((s) => s.dbUserId);
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const finish = async (): Promise<void> => {
     if (closing) return;
-    if (!tracksShift) {
-      onExit();
-      return;
-    }
-    if (!shift) {
-      setError('There is no open shift to close.');
+    if (dbUserId === null) {
+      setError('You are signed out. Sign in again to save.');
       return;
     }
     const { fuel, fuelDelivery, fuelDips } = useSupervisorShiftStore.getState();
@@ -46,16 +41,16 @@ export function useFinishSupervisorShift(
     setClosing(true);
     setError(null);
     try {
-      await finishShift(
-        shift,
+      await saveDayRecords(
+        dbUserId,
         buildSupervisorWrites(
-          { shiftClientId: shift.clientId, userId: shift.userId },
+          { businessDate: localDateString(new Date()), userId: dbUserId },
           { fuel, fuelDelivery, fuelDips },
         ),
       );
     } catch (error_) {
       setError(
-        error_ instanceof Error ? error_.message : 'Unable to save the shift.',
+        error_ instanceof Error ? error_.message : 'Unable to save the day.',
       );
       setClosing(false);
       return;

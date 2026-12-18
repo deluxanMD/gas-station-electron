@@ -15,6 +15,7 @@ export const IpcChannel = {
   ShiftsStart: 'shifts:start',
   ShiftsAdopt: 'shifts:adopt',
   ShiftsFinish: 'shifts:finish',
+  ShiftsSaveDay: 'shifts:save-day',
   CredentialsRemember: 'credentials:remember',
   CredentialsLoginOffline: 'credentials:login-offline',
   SessionRenew: 'session:renew',
@@ -116,6 +117,17 @@ export interface LocalShift {
   userId: number;
   startTime: string;
   endTime: string | null;
+  // The till and slot of the day it covers, and its business date (YYYY-MM-DD). Null for a shift started before
+  // tills existed.
+  tillNumber: number | null;
+  slotNumber: number | null;
+  businessDate: string | null;
+}
+
+// Which till a cashier works and in which of the day's slots.
+export interface ShiftTill {
+  tillNumber: number;
+  slotNumber: number;
 }
 
 // An open shift the server already has, e.g. one started on another device.
@@ -126,6 +138,9 @@ export interface AdoptShiftInput {
   id: number;
   clientId: string | null;
   startTime: string;
+  tillNumber?: number | null;
+  slotNumber?: number | null;
+  businessDate?: string | null;
 }
 
 // One record to send when the shift ends, as the API takes it. The shift's client id, the owner and the time the
@@ -141,11 +156,23 @@ export interface FinishShiftInput {
   writes: ShiftWriteInput[];
 }
 
+// Records that belong to a business day rather than a shift (the supervisor's and manager's). Each payload names its
+// own user and `businessDate`; nothing is added to it.
+export interface SaveDayInput {
+  userId: number;
+  writes: ShiftWriteInput[];
+}
+
 export interface ShiftsApi {
   // The user's open shift on this device, or null.
   current: (userId: number) => Promise<LocalShift | null>;
-  // Starts a shift now, or returns the one already open. Works offline. Who it belongs to is kept for the review lists.
-  start: (userId: number, who?: ShiftOwner) => Promise<LocalShift>;
+  // Starts a shift now on the given till and slot, or returns the one already open. Works offline. Who it belongs to
+  // is kept for the review lists. Rejects when this device already holds a shift for that till and slot today.
+  start: (
+    userId: number,
+    till: ShiftTill,
+    who?: ShiftOwner,
+  ) => Promise<LocalShift>;
   // The shifts this device holds that started in the given time range, for the review lists.
   today: (query: TodayShiftsQuery) => Promise<LocalShiftWithUser[]>;
   // Sums what the cashiers entered for these shifts, from the records saved on this device.
@@ -153,6 +180,8 @@ export interface ShiftsApi {
   adopt: (input: AdoptShiftInput) => Promise<LocalShift>;
   // Saves the shift's records and ends it, all together or not at all. Works offline.
   finish: (input: FinishShiftInput) => Promise<LocalShift>;
+  // Saves a day's records, all together or not at all, to be sent when the server can be reached. Works offline.
+  saveDay: (input: SaveDayInput) => Promise<void>;
 }
 
 // Remembered after a successful online sign-in so the same person can sign in again without a server.

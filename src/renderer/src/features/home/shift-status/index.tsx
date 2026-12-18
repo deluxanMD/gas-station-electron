@@ -1,5 +1,6 @@
 import type { JSX } from 'react';
 import { Button } from '@/components/ui/button';
+import { ShiftPicker } from '@/features/home/shift-picker';
 import { formatDateTime } from '@/lib/utils';
 import type { ShiftStatusProps } from './types';
 
@@ -8,6 +9,7 @@ export function ShiftStatus({
   onStart,
   starting,
   startError,
+  taken,
   onRetry,
 }: ShiftStatusProps): JSX.Element {
   switch (current.status) {
@@ -36,14 +38,16 @@ export function ShiftStatus({
               {startError}
             </span>
           ) : null}
-          <Button onClick={onStart} disabled={starting}>
-            Start shift
-          </Button>
+          <ShiftPicker taken={taken} starting={starting} onStart={onStart} />
         </div>
       );
     case 'open':
       return (
         <span className="text-sm text-sidebar-foreground/80">
+          {current.shift.tillNumber === null ||
+          current.shift.slotNumber === null
+            ? ''
+            : `Till ${current.shift.tillNumber}, slot ${current.shift.slotNumber} · `}
           Shift started at {formatDateTime(current.shift.startTime)}
         </span>
       );

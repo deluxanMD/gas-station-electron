@@ -52,7 +52,8 @@ export interface LottoReconciliationFigures {
 }
 
 export interface LottoReconciliationRequest {
-  shiftClientId: string;
+  // The business day (YYYY-MM-DD) it belongs to; there is no shift.
+  businessDate: string;
   userId: number;
   bullock: number;
   bullPayouts: number;
