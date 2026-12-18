@@ -158,9 +158,9 @@ Commit format: `type(scope): subject`
 
 ## CI (GitHub Actions)
 
-`.github/workflows/ci.yml` runs on pull requests into `dev` and `main`. PRs into `main` must come from `dev` (enforced by the `Branch policy` job); PRs into `dev` can come from any branch.
+`.github/workflows/ci.yml` runs on pull requests into `main`, from any branch (there is no `dev` branch).
 
-Parallel jobs: typecheck, lint, prettier (`npm run format:check`), unit tests, component tests, E2E tests (under `xvfb`). All must pass to merge; mark them as required checks in branch protection for `dev` and `main`.
+Parallel jobs: typecheck, lint, prettier (`npm run format:check`), unit tests, component tests, E2E tests (under `xvfb`). All must pass to merge; mark them as required checks in branch protection for `main`.
 
 - CI overrides the Electron mirrors from `.npmrc` with the official GitHub downloads.
 - E2E runs with a fresh temp `--user-data-dir` (and `--no-sandbox` when `CI` is set); keep new E2E tests independent of persisted state.

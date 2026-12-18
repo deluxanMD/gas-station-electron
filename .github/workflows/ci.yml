@@ -2,7 +2,7 @@ name: CI
 
 on:
   pull_request:
-    branches: [dev, main]
+    branches: [main]
 
 concurrency:
   group: ci-${{ github.workflow }}-${{ github.event.pull_request.number }}
@@ -19,17 +19,6 @@ env:
   npm_config_electron_builder_binaries_mirror: https://github.com/electron-userland/electron-builder-binaries/releases/download/
 
 jobs:
-  # PRs into main are only allowed from dev. PRs into dev may come from any branch.
-  branch-policy:
-    name: Branch policy
-    runs-on: ubuntu-latest
-    steps:
-      - name: Only dev may be merged into main
-        if: github.base_ref == 'main' && github.head_ref != 'dev'
-        run: |
-          echo "::error::Pull requests into main must come from the dev branch (got '${{ github.head_ref }}')."
-          exit 1
-
   typecheck:
     name: Typecheck
     runs-on: ubuntu-latest
