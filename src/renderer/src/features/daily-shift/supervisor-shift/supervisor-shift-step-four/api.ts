@@ -1,5 +1,6 @@
 import type { FuelDipsData } from '@/features/daily-shift/supervisor-shift/types';
 import type { FuelDipsRequest } from './types';
+import type { DayRecordIds } from '@/features/shift/types';
 
 // The date and time are entered in local time; send an absolute instant.
 const toInstant = (date: string, time: string): string =>
@@ -8,7 +9,7 @@ const toInstant = (date: string, time: string): string =>
 const toLitres = (hundredths: number): number => hundredths / 100;
 
 export function buildFuelDipsRequest(
-  ids: { shiftClientId: string; userId: number },
+  ids: DayRecordIds,
   dips: FuelDipsData,
 ): FuelDipsRequest {
   const request: FuelDipsRequest = {

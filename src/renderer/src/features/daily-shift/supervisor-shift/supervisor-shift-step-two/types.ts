@@ -24,7 +24,8 @@ export type FuelRequestGrade =
 
 // Body of POST /fuel. Volumes are litres and totals dollars, as the API stores.
 export interface FuelRequest {
-  shiftClientId: string;
+  // The business day (YYYY-MM-DD) it belongs to; there is no shift.
+  businessDate: string;
   userId: number;
   biodieselVolume: number;
   biodieselTotal: number;

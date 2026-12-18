@@ -1,9 +1,10 @@
 import type { LottoReconciliationData } from '@/features/daily-shift/manager-shift/types';
 import { LOSS_ATTRIBUTION_API } from './constants';
 import type { LottoReconciliationRequest } from './types';
+import type { DayRecordIds } from '@/features/shift/types';
 
 export function buildLottoReconciliationRequest(
-  ids: { shiftClientId: string; userId: number },
+  ids: DayRecordIds,
   data: LottoReconciliationData,
 ): LottoReconciliationRequest {
   return {

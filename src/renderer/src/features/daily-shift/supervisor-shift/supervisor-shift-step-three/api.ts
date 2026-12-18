@@ -1,10 +1,11 @@
 import type { FuelDeliveryEntry } from '@/features/daily-shift/supervisor-shift/types';
 import type { FuelDeliveryRequest } from './types';
+import type { DayRecordIds } from '@/features/shift/types';
 
 const toLitres = (hundredths: number): number => hundredths / 100;
 
 export function buildFuelDeliveryRequest(
-  ids: { shiftClientId: string; userId: number },
+  ids: DayRecordIds,
   delivery: FuelDeliveryEntry,
 ): FuelDeliveryRequest {
   return {

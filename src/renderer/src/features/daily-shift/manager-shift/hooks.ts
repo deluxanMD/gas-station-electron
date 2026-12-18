@@ -1,8 +1,6 @@
 import { useState } from 'react';
 import { useAuthStore } from '@/features/auth/auth-store';
-import { useCan } from '@/features/auth/hooks';
-import { useOpenShift } from '@/features/shift/hooks';
-import { finishShift } from '@/features/shift/local';
+import { saveDayRecords } from '@/features/shift/local';
 import { localDateString } from '@/lib/date';
 import type { UseFinishShift } from '@/features/shift/types';
 import { buildLottoReconciliationRequest } from './manager-shift-step-five/api';
@@ -23,22 +21,17 @@ export function useStepper(stepCount: number): UseStepper {
   };
 }
 
+// Saves the three reports under today's business date on this device; the sync engine sends them when the server can
+// be reached. The manager has no shift to open or close.
 export function useFinishManagerShift(onExit: () => void): UseFinishShift {
-  const shift = useOpenShift();
   const dbUserId = useAuthStore((s) => s.dbUserId);
-  const tracksShift = useCan('daily-shift', 'trackShift');
   const [closing, setClosing] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const finish = async (): Promise<void> => {
     if (closing) return;
-    // Roles that don't track shifts have nothing to save or close.
-    if (!tracksShift) {
-      onExit();
-      return;
-    }
-    if (!shift || dbUserId === null) {
-      setError('There is no open shift to close.');
+    if (dbUserId === null) {
+      setError('You are signed out. Sign in again to save.');
       return;
     }
     const { scratchTickets, lottoReports, lottoReconciliation } =
@@ -51,11 +44,10 @@ export function useFinishManagerShift(onExit: () => void): UseFinishShift {
     }
     setClosing(true);
     setError(null);
-    const ids = { shiftClientId: shift.clientId, userId: dbUserId };
+    const businessDate = localDateString(new Date());
+    const ids = { businessDate, userId: dbUserId };
     try {
-      // All three reports and the close are saved on this device together; the sync engine sends them to the server
-      // when it can be reached.
-      await finishShift(shift, [
+      await saveDayRecords(dbUserId, [
         {
           entity: 'scratch-tickets',
           path: 'scratch-tickets',
@@ -63,7 +55,7 @@ export function useFinishManagerShift(onExit: () => void): UseFinishShift {
             ...buildScratchTicketsRequest(
               dbUserId,
               scratchTickets,
-              localDateString(new Date()),
+              businessDate,
             ),
           },
         },
@@ -83,7 +75,7 @@ export function useFinishManagerShift(onExit: () => void): UseFinishShift {
       useManagerShiftStore.getState().reset();
     } catch (error_) {
       setError(
-        error_ instanceof Error ? error_.message : 'Unable to post the shift.',
+        error_ instanceof Error ? error_.message : 'Unable to post the day.',
       );
       setClosing(false);
       return;

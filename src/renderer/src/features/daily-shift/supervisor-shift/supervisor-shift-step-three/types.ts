@@ -24,7 +24,8 @@ export interface UseFuelDeliveryFormReturn {
 
 // Body of POST /fuel-deliveries. Volumes are litres, as the API stores.
 export interface FuelDeliveryRequest {
-  shiftClientId: string;
+  // The business day (YYYY-MM-DD) it belongs to; there is no shift.
+  businessDate: string;
   userId: number;
   deliveryDate: string;
   bolNumber: string;

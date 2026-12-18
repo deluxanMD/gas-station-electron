@@ -50,13 +50,14 @@ const sync: SyncApi = {
 
 const shifts: ShiftsApi = {
   current: (userId) => ipcRenderer.invoke(IpcChannel.ShiftsCurrent, userId),
-  start: (userId, who) =>
-    ipcRenderer.invoke(IpcChannel.ShiftsStart, userId, who),
+  start: (userId, till, who) =>
+    ipcRenderer.invoke(IpcChannel.ShiftsStart, userId, till, who),
   today: (query) => ipcRenderer.invoke(IpcChannel.ShiftsToday, query),
   consolidate: (clientIds) =>
     ipcRenderer.invoke(IpcChannel.ShiftsConsolidate, clientIds),
   adopt: (input) => ipcRenderer.invoke(IpcChannel.ShiftsAdopt, input),
   finish: (input) => ipcRenderer.invoke(IpcChannel.ShiftsFinish, input),
+  saveDay: (input) => ipcRenderer.invoke(IpcChannel.ShiftsSaveDay, input),
 };
 
 const cache: CacheApi = {

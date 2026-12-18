@@ -20,6 +20,9 @@ const OPEN_SHIFT = {
   userId: 4,
   startTime: '2026-11-09T14:00:00.000Z',
   endTime: null,
+  tillNumber: 1,
+  slotNumber: 1,
+  businessDate: '2026-11-09',
 };
 
 // Answers login, the current-shift lookup and any other call by URL.

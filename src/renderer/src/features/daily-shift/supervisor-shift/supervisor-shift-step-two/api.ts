@@ -1,11 +1,12 @@
 import type { FuelData } from '@/features/daily-shift/supervisor-shift/types';
 import { FUEL_REQUEST_KEYS } from './constants';
 import type { FuelRequest } from './types';
+import type { DayRecordIds } from '@/features/shift/types';
 
 const toUnits = (hundredths: number): number => hundredths / 100;
 
 export function buildFuelRequest(
-  ids: { shiftClientId: string; userId: number },
+  ids: DayRecordIds,
   fuel: FuelData,
 ): FuelRequest {
   const request: FuelRequest = {

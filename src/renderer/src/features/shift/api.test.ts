@@ -20,6 +20,9 @@ const server = (over: Record<string, unknown>): Record<string, unknown> => ({
   userName: 'cash1',
   startTime: '2026-11-09T08:00:00.000Z',
   endTime: null,
+  tillNumber: 1,
+  slotNumber: 1,
+  businessDate: '2026-11-09',
   ...over,
 });
 
@@ -30,6 +33,9 @@ const mine = (over: Partial<LocalShiftWithUser>): LocalShiftWithUser => ({
   userName: 'cash1',
   startTime: '2026-11-09T08:00:00.000Z',
   endTime: null,
+  tillNumber: 1,
+  slotNumber: 1,
+  businessDate: '2026-11-09',
   ...over,
 });
 
@@ -232,6 +238,9 @@ const review = (over: Partial<ReviewShift>): ReviewShift => ({
   userName: 'cash1',
   startTime: '2026-11-09T08:00:00.000Z',
   endTime: null,
+  tillNumber: 1,
+  slotNumber: 1,
+  businessDate: '2026-11-09',
   onDevice: false,
   ...over,
 });

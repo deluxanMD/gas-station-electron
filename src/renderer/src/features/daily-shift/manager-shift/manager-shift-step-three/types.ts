@@ -57,5 +57,4 @@ export interface UseScratchTicketsFormReturn {
   calculations: ScratchTicketCalculation[];
   totalAmountCents: number;
   // True when the shift number comes from the shift itself and cannot be changed.
-  shiftNumberLocked: boolean;
 }

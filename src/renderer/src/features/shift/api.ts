@@ -90,6 +90,9 @@ export async function fetchShiftsToday(
       startTime: shift.startTime,
       // Finished on this device but the close has not reached the server yet.
       endTime: shift.endTime ?? mine?.endTime ?? null,
+      tillNumber: shift.tillNumber,
+      slotNumber: shift.slotNumber,
+      businessDate: shift.businessDate,
       onDevice: mine !== undefined,
     };
   });
@@ -103,6 +106,9 @@ export async function fetchShiftsToday(
       userName: shift.userName,
       startTime: shift.startTime,
       endTime: shift.endTime,
+      tillNumber: shift.tillNumber,
+      slotNumber: shift.slotNumber,
+      businessDate: shift.businessDate,
       onDevice: true,
     });
   }

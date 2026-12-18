@@ -50,7 +50,8 @@ export interface LottoSlipRequest {
 }
 
 export interface LottoReportRequest {
-  shiftClientId: string;
+  // The business day (YYYY-MM-DD) it belongs to; there is no shift.
+  businessDate: string;
   userId: number;
   slips: LottoSlipRequest[];
 }

@@ -8,13 +8,14 @@ import type {
   LottoReportRequest,
   LottoSlipRequest,
 } from './types';
+import type { DayRecordIds } from '@/features/shift/types';
 
 const orNull = (value: string): string | null => (value === '' ? null : value);
 
 // Four slips: the previous day's figures the Net was taken against, then the
 // three typed columns. Amounts are already whole cents.
 export function buildLottoReportRequest(
-  ids: { shiftClientId: string; userId: number },
+  ids: DayRecordIds,
   data: LottoReportsData,
 ): LottoReportRequest {
   const typed = (

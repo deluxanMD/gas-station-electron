@@ -2,11 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest';
 import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { useAuthStore } from '@/features/auth/auth-store';
-import {
-  resetShiftStore,
-  seedOpenShift,
-  SHIFT_CLIENT_ID,
-} from '@/features/shift/test-utils';
+import { resetShiftStore, seedOpenShift } from '@/features/shift/test-utils';
 import { useCashierShiftStore } from '@/features/daily-shift/cashier-shift/cashier-shift-store';
 import { SCRATCH_DENOMINATIONS } from '@/features/daily-shift/manager-shift/manager-shift-step-three/constants';
 import { stubManagerShiftApi } from '@/features/daily-shift/manager-shift/test-utils';
@@ -25,7 +21,8 @@ function encodePart(value: object): string {
 function signInAs(role: string): void {
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u1', role })}.sig`;
   useAuthStore.getState().signIn(token, 1);
-  seedOpenShift();
+  // Only cashiers have a shift; the others work on the business day.
+  if (role === 'CASHIER') seedOpenShift();
 }
 
 describe('DailyShiftScreen (real browser)', () => {
@@ -116,17 +113,24 @@ describe('DailyShiftScreen (real browser)', () => {
       if (step < 5) await page.getByRole('button', { name: 'Next' }).click();
     }
     // Next only navigates; nothing is saved before the last step.
-    expect(device.finished).toHaveLength(0);
+    expect(device.savedDays).toHaveLength(0);
 
     await page.getByRole('button', { name: 'Finish' }).click();
     await vi.waitFor(() => expect(onExit).toHaveBeenCalled());
-    // Saved together on the device: the records, then the close the sync engine sends last.
-    expect(device.finished).toHaveLength(1);
+    // Saved together on the device under the business day, with no shift opened or closed.
+    expect(device.savedDays).toHaveLength(1);
+    expect(device.finished).toHaveLength(0);
     expect(device.paths()).toEqual(['fuel', 'fuel-deliveries', 'fuel-dips']);
-    expect(device.finished[0].clientId).toBe(SHIFT_CLIENT_ID);
+    for (const path of device.paths()) {
+      expect(device.body(path)).toMatchObject({
+        userId: 1,
+        businessDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
+      });
+      expect(device.body(path)).not.toHaveProperty('shiftClientId');
+    }
   });
 
-  it('keeps the shift open when saving on Finish fails', async () => {
+  it('stays on the last step when saving on Finish fails', async () => {
     stubShiftApi();
     installFakeDevice().failNextFinish('Server down');
     signInAs('SUPERVISOR');
@@ -172,7 +176,6 @@ describe('DailyShiftScreen (real browser)', () => {
 
   it('walks a manager through the five steps', async () => {
     stubManagerShiftApi();
-    seedOpenShift();
     signInAs('MANAGER');
     await render(<DailyShiftScreen onExit={() => {}} />);
 
@@ -184,6 +187,7 @@ describe('DailyShiftScreen (real browser)', () => {
         await page.getByLabelText('Bull-LottoWinner').fill('0');
       }
       if (step === 3) {
+        await page.getByLabelText('Shift #').fill('1');
         for (const denomination of SCRATCH_DENOMINATIONS) {
           await page.getByLabelText(`$${denomination} close`).fill('0');
           await page.getByLabelText(`$${denomination} activations`).fill('0');

@@ -3,8 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { DailyShiftScreen } from '@/features/daily-shift/daily-shift-screen';
-import { useShiftStore } from '@/features/shift/shift-store';
-import { resetShiftStore, seedOpenShift } from '@/features/shift/test-utils';
+import { resetShiftStore } from '@/features/shift/test-utils';
 import { useManagerShiftStore } from '@/features/daily-shift/manager-shift/manager-shift-store';
 import { SCRATCH_DENOMINATIONS } from './constants';
 import { stubManagerShiftApi } from '@/features/daily-shift/manager-shift/test-utils';
@@ -13,16 +12,18 @@ function encodePart(value: object): string {
   return btoa(JSON.stringify(value));
 }
 
-async function openScratchStep(): Promise<void> {
-  // Shift # is filled from, and locked to, the open shift.
-  if (useShiftStore.getState().current.status !== 'open')
-    seedOpenShift({ id: 2 });
+// The manager has no shift, so the sheet number is entered by hand.
+async function openScratchStep(
+  shiftNumber: string | null = '2',
+): Promise<void> {
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u3', role: 'MANAGER' })}.sig`;
   useAuthStore.getState().signIn(token, 3);
   await render(<DailyShiftScreen onExit={() => {}} />);
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect.element(page.getByText('Step 3 of 5')).toBeVisible();
+  if (shiftNumber !== null)
+    await page.getByLabelText('Shift #').fill(shiftNumber);
 }
 
 async function fillAllRows(close: string, activations: string): Promise<void> {
@@ -103,15 +104,19 @@ describe('Instant Scratch Tickets window (real browser)', () => {
     ).toBe(false);
   });
 
-  it('prefills the shift number with the current shift id', async () => {
+  it('leaves the shift number for the manager to enter, and requires it', async () => {
     stubManagerShiftApi();
-    seedOpenShift({ id: 9 });
-    await openScratchStep();
+    await openScratchStep(null);
 
-    await expect.element(page.getByLabelText('Shift #')).toHaveValue('9');
-    await expect.element(page.getByLabelText('Shift #')).toBeDisabled();
+    await expect.element(page.getByLabelText('Shift #')).toHaveValue('');
+    await expect.element(page.getByLabelText('Shift #')).toBeEnabled();
 
     await fillAllRows('0', '0');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect.element(page.getByText('Step 3 of 5')).toBeVisible();
+    expect(useManagerShiftStore.getState().scratchTickets).toBeNull();
+
+    await page.getByLabelText('Shift #').fill('9');
     await page.getByRole('button', { name: 'Next' }).click();
     await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
     expect(useManagerShiftStore.getState().scratchTickets?.shiftNumber).toBe(9);

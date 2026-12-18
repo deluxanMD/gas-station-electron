@@ -1,5 +1,11 @@
 import { vi } from 'vitest';
-import type { FinishShiftInput, LocalShift } from '@/lib/ipc';
+import type {
+  FinishShiftInput,
+  LocalShift,
+  SaveDayInput,
+  ShiftTill,
+  ShiftWriteInput,
+} from '@/lib/ipc';
 
 // A shift as the device would report it, closed by the time it is returned from finish.
 const shift = (clientId: string): LocalShift => ({
@@ -8,6 +14,9 @@ const shift = (clientId: string): LocalShift => ({
   userId: 4,
   startTime: '2026-11-09T14:00:00.000Z',
   endTime: '2026-11-09T22:00:00.000Z',
+  tillNumber: 1,
+  slotNumber: 1,
+  businessDate: '2026-11-09',
 });
 
 // Stops listening; the fake never sends anything to listen to.
@@ -16,11 +25,13 @@ const noop = (): void => undefined;
 export interface FakeDevice {
   // Every shift that was finished on the device, in order.
   finished: FinishShiftInput[];
-  // The record sent under `path` in the last finished shift.
+  // Every day's records saved on the device (the roles without a shift), in order.
+  savedDays: SaveDayInput[];
+  // The record sent under `path` in the last finished shift or saved day.
   body: (path: string) => Record<string, unknown> | undefined;
-  // The paths of the last finished shift's records.
+  // The paths of the last finished shift's or saved day's records.
   paths: () => string[];
-  // Makes the next finish fail, as if the device could not store it.
+  // Makes the next finish or day save fail, as if the device could not store it.
   failNextFinish: (message: string) => void;
   // Makes the next start fail, as if the device could not store it.
   failNextStart: (message: string) => void;
@@ -31,6 +42,8 @@ export function installFakeDevice(
   openShift: LocalShift | null = null,
 ): FakeDevice {
   const finished: FinishShiftInput[] = [];
+  const savedDays: SaveDayInput[] = [];
+  let lastWrites: ShiftWriteInput[] = [];
   let failure: string | null = null;
   let startFailure: string | null = null;
 
@@ -62,7 +75,7 @@ export function installFakeDevice(
     },
     shifts: {
       current: vi.fn(() => Promise.resolve(openShift)),
-      start: vi.fn((userId: number) => {
+      start: vi.fn((userId: number, till: ShiftTill) => {
         if (startFailure !== null) {
           const message = startFailure;
           startFailure = null;
@@ -71,6 +84,7 @@ export function installFakeDevice(
         return Promise.resolve({
           ...shift('11111111-1111-4111-8111-111111111111'),
           userId,
+          ...till,
           endTime: null,
         });
       }),
@@ -112,16 +126,27 @@ export function installFakeDevice(
           return Promise.reject(new Error(message));
         }
         finished.push(input);
+        lastWrites = input.writes;
         return Promise.resolve(shift(input.clientId));
+      }),
+      saveDay: vi.fn((input: SaveDayInput) => {
+        if (failure !== null) {
+          const message = failure;
+          failure = null;
+          return Promise.reject(new Error(message));
+        }
+        savedDays.push(input);
+        lastWrites = input.writes;
+        return Promise.resolve();
       }),
     },
   } as unknown as Window['api'];
 
-  const last = (): FinishShiftInput | undefined => finished.at(-1);
   return {
     finished,
-    body: (path) => last()?.writes.find((w) => w.path === path)?.payload,
-    paths: () => last()?.writes.map((w) => w.path) ?? [],
+    savedDays,
+    body: (path) => lastWrites.find((w) => w.path === path)?.payload,
+    paths: () => lastWrites.map((w) => w.path),
     failNextFinish: (message) => {
       failure = message;
     },
