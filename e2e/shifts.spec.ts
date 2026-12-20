@@ -121,9 +121,13 @@ test("a supervisor's day records, saved with no shift and no server, are sent un
       userId: 7,
       writes: [
         {
-          entity: 'fuel',
-          path: 'fuel',
-          payload: { userId: 7, businessDate: '2026-01-01', totalVolume: 5 },
+          entity: 'fuel-delivery',
+          path: 'fuel-deliveries',
+          payload: {
+            userId: 7,
+            businessDate: '2026-01-01',
+            totalCentiLitres: 5,
+          },
         },
         {
           entity: 'fuel-dip',
@@ -149,7 +153,7 @@ test("a supervisor's day records, saved with no shift and no server, are sent un
     .toBe(2);
 
   expect(api.received.map((r) => `${r.method} ${r.url}`).sort()).toEqual([
-    'POST /api/v1/fuel',
+    'POST /api/v1/fuel-deliveries',
     'POST /api/v1/fuel-dips',
   ]);
   for (const request of api.received) {

@@ -11,6 +11,8 @@ export const useCashierShiftStore = create<CashierShiftState>()(
     (set) => ({
       creditTotals: null,
       setCreditTotals: (creditTotals) => set({ creditTotals }),
+      fuel: null,
+      setFuel: (fuel) => set({ fuel }),
       dailySummary: null,
       setDailySummary: (dailySummary) => set({ dailySummary }),
       cashClose: null,
@@ -20,6 +22,7 @@ export const useCashierShiftStore = create<CashierShiftState>()(
       resetShift: () =>
         set({
           creditTotals: null,
+          fuel: null,
           dailySummary: null,
           cashClose: null,
           saving: false,
@@ -29,8 +32,9 @@ export const useCashierShiftStore = create<CashierShiftState>()(
       name: CASHIER_DRAFT_NAME,
       storage: createJSONStorage(() => draftStorage),
       skipHydration: true,
-      partialize: ({ creditTotals, dailySummary, cashClose }) => ({
+      partialize: ({ creditTotals, fuel, dailySummary, cashClose }) => ({
         creditTotals,
+        fuel,
         dailySummary,
         cashClose,
       }),

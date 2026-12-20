@@ -1,4 +1,3 @@
-import { useState } from 'react';
 import { useAuthStore } from '@/features/auth/auth-store';
 import { useCan } from '@/features/auth/hooks';
 import { hasPermission } from '@/features/auth/permissions';
@@ -32,28 +31,21 @@ export function useShiftHeader(): UseShiftHeader {
   return { ...startShift, current, taken, retry };
 }
 
-// For shift-tracked roles Daily Shift ends the shift, so it needs an open one
-// and asks before opening. Other roles open it directly.
+// For shift-tracked roles Daily Shift ends the shift, so it needs an open one.
+// Other roles open it directly. All roles open it with no confirmation step.
 export function useModuleSelection(
   onSelectModule: (id: ModuleId) => void,
 ): UseModuleSelection {
   const hasOpenShift = useShiftStore((s) => s.current.status === 'open');
   const tracksShift = useCan('daily-shift', 'trackShift');
-  const [confirmOpen, setConfirmOpen] = useState(false);
 
   const isLocked = (id: ModuleId): boolean =>
     tracksShift && id === DAILY_SHIFT_MODULE_ID && !hasOpenShift;
 
   const select = (id: ModuleId): void => {
     if (isLocked(id)) return;
-    if (tracksShift && id === DAILY_SHIFT_MODULE_ID) setConfirmOpen(true);
-    else onSelectModule(id);
+    onSelectModule(id);
   };
 
-  const confirm = (): void => {
-    setConfirmOpen(false);
-    onSelectModule(DAILY_SHIFT_MODULE_ID);
-  };
-
-  return { confirmOpen, setConfirmOpen, select, confirm, isLocked };
+  return { select, isLocked };
 }

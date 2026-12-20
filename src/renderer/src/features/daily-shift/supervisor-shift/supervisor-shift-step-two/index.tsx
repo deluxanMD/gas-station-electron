@@ -1,21 +1,15 @@
 import type { JSX } from 'react';
-import {
-  Form,
-  FormControl,
-  FormField,
-  FormItem,
-  FormMessage,
-} from '@/components/ui/form';
-import { Input } from '@/components/ui/input';
-import { FUEL_GRADES } from './constants';
-import { useFuelEntryForm } from './hooks';
-import type { FuelEntryProps } from './types';
+import { RowField } from '@/components/row-field';
+import { Form } from '@/components/ui/form';
+import { FUEL_DELIVERY_VOLUME_FIELDS } from './constants';
+import { useFuelDeliveryForm } from './hooks';
+import type { FuelDeliveryProps, FuelDeliveryValues } from './types';
 
-const ROW_CLASS =
-  'grid grid-cols-[1fr_1.5fr_1.5fr] items-start gap-2 px-2 py-2';
-
-export function FuelEntry({ formId, onNext }: FuelEntryProps): JSX.Element {
-  const { form, handleSubmit } = useFuelEntryForm({ onNext });
+export function FuelDelivery({
+  formId,
+  onNext,
+}: FuelDeliveryProps): JSX.Element {
+  const { form, handleSubmit } = useFuelDeliveryForm({ onNext });
 
   return (
     <Form {...form}>
@@ -23,77 +17,43 @@ export function FuelEntry({ formId, onNext }: FuelEntryProps): JSX.Element {
         id={formId}
         onSubmit={handleSubmit}
         noValidate
-        className="max-w-2xl"
+        className="max-w-2xl space-y-4"
       >
-        <p className="mb-3 text-base">Enter Fuel Volume and Sales</p>
+        <p className="text-base">Enter a Fuel Delivery or click Next</p>
+
         <div className="overflow-hidden rounded-md border border-border">
-          <div className={`${ROW_CLASS} bg-muted font-medium`}>
-            <span className="px-2 py-1">Fuel Type</span>
-            <span className="px-2 py-1">Volume</span>
-            <span className="px-2 py-1">Total</span>
-          </div>
-          {FUEL_GRADES.map((grade, index) => (
-            <div key={grade} className={`${ROW_CLASS} border-t border-border`}>
-              <span className="px-2 py-2 font-medium">{grade}</span>
-              <FormField
-                control={form.control}
-                name={`grades.${index}.volume`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input
-                        aria-label={`${grade} volume`}
-                        inputMode="decimal"
-                        placeholder="0.00"
-                        autoComplete="off"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-              <FormField
-                control={form.control}
-                name={`grades.${index}.total`}
-                render={({ field }) => (
-                  <FormItem>
-                    <FormControl>
-                      <Input
-                        aria-label={`${grade} total`}
-                        inputMode="decimal"
-                        placeholder="0.00"
-                        autoComplete="off"
-                        {...field}
-                      />
-                    </FormControl>
-                    <FormMessage />
-                  </FormItem>
-                )}
-              />
-            </div>
-          ))}
-          <div className={`${ROW_CLASS} border-t border-border bg-primary/10`}>
-            <span className="px-2 py-2 font-bold">Total</span>
-            <FormField
-              control={form.control}
-              name="totalVolume"
-              render={({ field }) => (
-                <FormItem className="col-span-2">
-                  <FormControl>
-                    <Input
-                      aria-label="Total volume"
-                      inputMode="decimal"
-                      placeholder="0.00"
-                      autoComplete="off"
-                      {...field}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
+          <RowField<FuelDeliveryValues>
+            name="date"
+            label="Date"
+            type="date"
+            className="border-0 shadow-none"
+          />
+          <RowField<FuelDeliveryValues>
+            name="bolNumber"
+            label="BOL #"
+            autoComplete="off"
+            className="border-0 shadow-none"
+          />
+          {FUEL_DELIVERY_VOLUME_FIELDS.map(({ name, label }) => (
+            <RowField<FuelDeliveryValues>
+              key={name}
+              name={name}
+              label={label}
+              inputMode="decimal"
+              placeholder="0.00"
+              autoComplete="off"
+              className="border-0 shadow-none"
             />
-          </div>
+          ))}
+          <RowField<FuelDeliveryValues>
+            name="total"
+            label="Total"
+            highlighted
+            inputMode="decimal"
+            placeholder="0.00"
+            autoComplete="off"
+            className="border-0 shadow-none"
+          />
         </div>
       </form>
     </Form>

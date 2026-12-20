@@ -93,6 +93,10 @@ export interface ConsolidatedPayoutsAndCash {
   cashOnHandCents: number;
 }
 
+export interface ConsolidatedFuel {
+  totalSalesCents: number;
+}
+
 export interface ConsolidatedShifts {
   // The `key` of each reviewed shift.
   shiftIds: string[];
@@ -101,6 +105,7 @@ export interface ConsolidatedShifts {
   creditTotals: ConsolidatedCreditTotals;
   dailySummary: ConsolidatedDailySummary;
   payoutsAndCash: ConsolidatedPayoutsAndCash;
+  fuel: ConsolidatedFuel;
 }
 
 // Who saves a day's records and which business day they belong to (the supervisor's and manager's have no shift).

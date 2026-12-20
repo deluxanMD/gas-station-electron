@@ -71,9 +71,24 @@ export interface CashCloseData {
   cashOnHandCents: number;
 }
 
+export interface FuelGradeEntry {
+  grade: string;
+  // Litres in hundredths, so sums stay exact.
+  volumeCentiLitres: number;
+  totalCents: number;
+}
+
+export interface FuelData {
+  grades: FuelGradeEntry[];
+  totalVolumeCentiLitres: number;
+  totalSalesCents: number;
+}
+
 export interface CashierShiftState {
   creditTotals: CreditTotalsCents | null;
   setCreditTotals: (totals: CreditTotalsCents) => void;
+  fuel: FuelData | null;
+  setFuel: (fuel: FuelData) => void;
   dailySummary: DailySummaryData | null;
   setDailySummary: (summary: DailySummaryData) => void;
   cashClose: CashCloseData | null;
@@ -81,7 +96,7 @@ export interface CashierShiftState {
   // True while the shift is being saved; blocks a second click.
   saving: boolean;
   setSaving: (saving: boolean) => void;
-  // Clears all three steps once the shift is saved.
+  // Clears all four steps once the shift is saved.
   resetShift: () => void;
 }
 
@@ -124,8 +139,26 @@ export interface PayoutsPayload {
   cashOnHand: number;
 }
 
+export interface FuelPayload {
+  shiftClientId: string;
+  userId: number;
+  biodieselVolume: number;
+  biodieselTotal: number;
+  reg87Volume: number;
+  reg87Total: number;
+  extra89Volume: number;
+  extra89Total: number;
+  supr91Volume: number;
+  supr91Total: number;
+  plus93Volume: number;
+  plus93Total: number;
+  totalVolume: number;
+  totalSales: number;
+}
+
 export interface CashierShiftSubmission {
   creditTotals: CreditTotalsPayload;
+  fuel: FuelPayload;
   dailySummary: DailySummaryPayload;
   payouts: PayoutsPayload;
 }

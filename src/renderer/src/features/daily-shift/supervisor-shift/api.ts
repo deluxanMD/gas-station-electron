@@ -1,26 +1,18 @@
 import type { ShiftWriteInput } from '@/lib/ipc';
-import { buildFuelRequest } from './supervisor-shift-step-two/api';
-import { buildFuelDeliveryRequest } from './supervisor-shift-step-three/api';
-import { buildFuelDipsRequest } from './supervisor-shift-step-four/api';
-import type { FuelData, FuelDeliveryEntry, FuelDipsData } from './types';
+import { buildFuelDeliveryRequest } from './supervisor-shift-step-two/api';
+import { buildFuelDipsRequest } from './supervisor-shift-step-three/api';
+import type { FuelDeliveryEntry, FuelDipsData } from './types';
 import type { DayRecordIds } from '@/features/shift/types';
 
-// What the steps collected, as records for the sync engine to send: fuel, the delivery if one was entered, dips.
+// What the steps collected, as records for the sync engine to send: the delivery if one was entered, and dips.
 export function buildSupervisorWrites(
   ids: DayRecordIds,
   data: {
-    fuel: FuelData;
     fuelDelivery: FuelDeliveryEntry | null;
     fuelDips: FuelDipsData;
   },
 ): ShiftWriteInput[] {
-  const writes: ShiftWriteInput[] = [
-    {
-      entity: 'fuel',
-      path: 'fuel',
-      payload: { ...buildFuelRequest(ids, data.fuel) },
-    },
-  ];
+  const writes: ShiftWriteInput[] = [];
   if (data.fuelDelivery) {
     writes.push({
       entity: 'fuel-delivery',

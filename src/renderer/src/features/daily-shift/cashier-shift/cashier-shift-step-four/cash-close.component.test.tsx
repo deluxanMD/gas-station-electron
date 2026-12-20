@@ -17,8 +17,8 @@ function encodePart(value: object): string {
   return btoa(JSON.stringify(value));
 }
 
-// Credit totals 10.00 (host and terminal); total sales 100.00.
-async function openStepThree(onExit: () => void = () => {}): Promise<void> {
+// Credit totals 10.00 (host and terminal); fuel totals 5.00; total sales 100.00.
+async function openStepFour(onExit: () => void = () => {}): Promise<void> {
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u1', role: 'CASHIER' })}.sig`;
   useAuthStore.getState().signIn(token, 4);
   seedOpenShift();
@@ -31,6 +31,20 @@ async function openStepThree(onExit: () => void = () => {}): Promise<void> {
   await page.getByLabelText('SV Redemption').fill('0');
   await page.getByRole('button', { name: 'Next' }).click();
 
+  await page.getByLabelText('BIODIESEL volume').fill('1');
+  await page.getByLabelText('BIODIESEL total').fill('1');
+  await page.getByLabelText('REG-87 volume').fill('1');
+  await page.getByLabelText('REG-87 total').fill('1');
+  await page.getByLabelText('EXTRA-89 volume').fill('1');
+  await page.getByLabelText('EXTRA-89 total').fill('1');
+  await page.getByLabelText('SUPR-91 volume').fill('1');
+  await page.getByLabelText('SUPR-91 total').fill('1');
+  await page.getByLabelText('PLUS-93 volume').fill('1');
+  await page.getByLabelText('PLUS-93 total').fill('1');
+  await page.getByLabelText('Total volume').fill('5');
+  await page.getByLabelText('Total sales').fill('5');
+  await page.getByRole('button', { name: 'Next' }).click();
+
   await page.getByLabelText('Day End Date').fill('2026-11-09');
   await page.getByLabelText('Day End Time (AM/PM)').fill('23:30');
   await page.getByLabelText('Fuel Sales').fill('60');
@@ -40,7 +54,7 @@ async function openStepThree(onExit: () => void = () => {}): Promise<void> {
   await page.getByLabelText('Penny Rounding').fill('0');
   await page.getByLabelText('Total Sales').fill('100');
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect.element(page.getByText('Step 3 of 3')).toBeVisible();
+  await expect.element(page.getByText('Step 4 of 4')).toBeVisible();
 }
 
 async function fillRest(cashOnHand: string): Promise<void> {
@@ -64,25 +78,33 @@ describe('Payouts and Cash on Hand window (real browser)', () => {
     useAuthStore.getState().signOut();
     useCashierShiftStore.setState({
       creditTotals: null,
+      fuel: null,
       dailySummary: null,
       cashClose: null,
     });
     localStorage.clear();
   });
 
-  it('flags a started payout row with missing cells', async () => {
-    await openStepThree();
+  it('saves with a partially filled payout row left incomplete', async () => {
+    let exited = false;
+    await openStepFour(() => {
+      exited = true;
+    });
     await page.getByLabelText('Total POS (Card Sales)').fill('10');
-    await fillRest('50');
     await page.getByLabelText('Payout 1', { exact: true }).fill('Bread');
+    await fillRest('65');
     await page.getByRole('button', { name: 'Save and Close' }).click();
 
-    await expect.element(page.getByText('Required').first()).toBeVisible();
-    expect(useCashierShiftStore.getState().cashClose).toBeNull();
+    await vi.waitFor(() => expect(exited).toBe(true));
+    // The row has no type, so it is dropped rather than saved as a payout.
+    expect(device.body('payouts')).toMatchObject({
+      vendorPayout: 0,
+      lottoPayout: 0,
+    });
   });
 
   it('asks to check numbers when Cash on Hand is not the expected amount', async () => {
-    await openStepThree();
+    await openStepFour();
     await page.getByLabelText('Total POS (Card Sales)').fill('10');
     await fillRest('1');
     await page.getByRole('button', { name: 'Save and Close' }).click();
@@ -94,14 +116,14 @@ describe('Payouts and Cash on Hand window (real browser)', () => {
   });
 
   it('alerts when Total POS differs from the credit totals', async () => {
-    await openStepThree();
+    await openStepFour();
     await page.getByLabelText('Total POS (Card Sales)').fill('12');
     await expect.element(page.getByRole('alert')).toBeVisible();
   });
 
   it('totals payouts, saves cents and closes', async () => {
     let exited = false;
-    await openStepThree(() => {
+    await openStepFour(() => {
       exited = true;
     });
     await page.getByLabelText('Total POS (Card Sales)').fill('10');
@@ -116,18 +138,20 @@ describe('Payouts and Cash on Hand window (real browser)', () => {
 
     await vi.waitFor(() => expect(exited).toBe(true));
 
-    // All three steps are cleared once the shift is saved.
+    // All four steps are cleared once the shift is saved.
     expect(useCashierShiftStore.getState()).toMatchObject({
       creditTotals: null,
+      fuel: null,
       dailySummary: null,
       cashClose: null,
     });
     expect(useShiftStore.getState().current).toEqual({ status: 'none' });
-    // The three tables are saved on the device together with the close.
+    // The four tables are saved on the device together with the close.
     expect(device.finished).toHaveLength(1);
     expect(device.finished[0].clientId).toBe(SHIFT_CLIENT_ID);
     expect(device.paths()).toEqual([
       'credit-totals',
+      'fuel',
       'daily-summary-reports',
       'payouts',
     ]);
@@ -136,6 +160,11 @@ describe('Payouts and Cash on Hand window (real browser)', () => {
       userId: 4,
       creditTerminal: 10,
       creditTotal: 10,
+    });
+    expect(device.body('fuel')).toMatchObject({
+      shiftClientId: SHIFT_CLIENT_ID,
+      totalVolume: 5,
+      totalSales: 5,
     });
     expect(device.body('daily-summary-reports')).toMatchObject({
       shiftClientId: SHIFT_CLIENT_ID,
@@ -153,14 +182,14 @@ describe('Payouts and Cash on Hand window (real browser)', () => {
   });
 
   it('saves nothing until Save and Close is pressed', async () => {
-    await openStepThree();
+    await openStepFour();
     expect(device.finished).toHaveLength(0);
     expect(window.api.shifts.finish).not.toHaveBeenCalled();
   });
 
   it('stays open when saving on the device fails, and a retry saves everything once', async () => {
     let exited = false;
-    await openStepThree(() => {
+    await openStepFour(() => {
       exited = true;
     });
     device.failNextFinish('Disk full');

@@ -10,7 +10,7 @@ function encodePart(value: object): string {
   return btoa(JSON.stringify(value));
 }
 
-async function openStepTwo(): Promise<void> {
+async function openStepThree(): Promise<void> {
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u1', role: 'CASHIER' })}.sig`;
   useAuthStore.getState().signIn(token, 4);
   seedOpenShift({ id: 7 });
@@ -22,7 +22,22 @@ async function openStepTwo(): Promise<void> {
   await page.getByLabelText('Fleet').fill('1');
   await page.getByLabelText('SV Redemption').fill('1');
   await page.getByRole('button', { name: 'Next' }).click();
-  await expect.element(page.getByText('Step 2 of 3')).toBeVisible();
+  await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
+
+  await page.getByLabelText('BIODIESEL volume').fill('1');
+  await page.getByLabelText('BIODIESEL total').fill('1');
+  await page.getByLabelText('REG-87 volume').fill('1');
+  await page.getByLabelText('REG-87 total').fill('1');
+  await page.getByLabelText('EXTRA-89 volume').fill('1');
+  await page.getByLabelText('EXTRA-89 total').fill('1');
+  await page.getByLabelText('SUPR-91 volume').fill('1');
+  await page.getByLabelText('SUPR-91 total').fill('1');
+  await page.getByLabelText('PLUS-93 volume').fill('1');
+  await page.getByLabelText('PLUS-93 total').fill('1');
+  await page.getByLabelText('Total volume').fill('5');
+  await page.getByLabelText('Total sales').fill('5');
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
 }
 
 async function fillSummary(totalSales: string): Promise<void> {
@@ -42,6 +57,7 @@ describe('Daily Summary window (real browser)', () => {
     useAuthStore.getState().signOut();
     useCashierShiftStore.setState({
       creditTotals: null,
+      fuel: null,
       dailySummary: null,
       cashClose: null,
     });
@@ -49,21 +65,21 @@ describe('Daily Summary window (real browser)', () => {
   });
 
   it('asks to verify when the parts do not add up to Total Sales', async () => {
-    await openStepTwo();
+    await openStepThree();
     await fillSummary('999');
     await page.getByRole('button', { name: 'Next' }).click();
 
     await expect.element(page.getByText(/Please verify/)).toBeVisible();
-    await expect.element(page.getByText('Step 2 of 3')).toBeVisible();
+    await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
   });
 
   it('prefills the shift number with the shift id', async () => {
-    await openStepTwo();
+    await openStepThree();
     await expect.element(page.getByLabelText('Shift Number')).toHaveValue('7');
   });
 
   it('requires a reason when the shift number is changed', async () => {
-    await openStepTwo();
+    await openStepThree();
     await fillSummary('157.48');
     await page.getByLabelText('Shift Number').fill('8');
     await page.getByRole('button', { name: 'Next' }).click();
@@ -71,15 +87,15 @@ describe('Daily Summary window (real browser)', () => {
     await expect.element(page.getByText(/Give a reason/)).toBeVisible();
     await page.getByLabelText('Reason for Change').fill('Missed shift');
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect.element(page.getByText('Step 3 of 3')).toBeVisible();
+    await expect.element(page.getByText('Step 4 of 4')).toBeVisible();
   });
 
   it('saves the summary as cents and moves on', async () => {
-    await openStepTwo();
+    await openStepThree();
     await fillSummary('157.48');
     await page.getByRole('button', { name: 'Next' }).click();
 
-    await expect.element(page.getByText('Step 3 of 3')).toBeVisible();
+    await expect.element(page.getByText('Step 4 of 4')).toBeVisible();
     expect(useCashierShiftStore.getState().dailySummary).toEqual({
       dayEndDate: '2026-11-09',
       dayEndTime: '23:30',

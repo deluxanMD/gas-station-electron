@@ -1,5 +1,6 @@
-import { CashClose } from '@/features/daily-shift/cashier-shift/cashier-shift-step-three';
-import { DailySummary } from '@/features/daily-shift/cashier-shift/cashier-shift-step-two';
+import { CashClose } from '@/features/daily-shift/cashier-shift/cashier-shift-step-four';
+import { DailySummary } from '@/features/daily-shift/cashier-shift/cashier-shift-step-three';
+import { FuelEntry } from '@/features/daily-shift/cashier-shift/cashier-shift-step-two';
 import { CreditTotals } from '@/features/daily-shift/cashier-shift/cashier-shift-step-one';
 import type { ShiftStep } from './types';
 
@@ -9,6 +10,12 @@ export const CASHIER_STEPS: readonly ShiftStep[] = [
     title: 'Credit Totals',
     formId: 'credit-totals-form',
     component: CreditTotals,
+  },
+  {
+    id: 'fuel',
+    title: 'Fuel',
+    formId: 'fuel-form',
+    component: FuelEntry,
   },
   {
     id: 'daily-summary',

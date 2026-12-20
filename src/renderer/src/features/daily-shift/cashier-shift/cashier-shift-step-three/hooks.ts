@@ -1,170 +1,73 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { useForm, useWatch } from 'react-hook-form';
-import {
-  buildSubmission,
-  buildWrites,
-} from '@/features/daily-shift/cashier-shift/api';
 import { useCashierShiftStore } from '@/features/daily-shift/cashier-shift/cashier-shift-store';
-import { useOpenShift } from '@/features/shift/hooks';
-import { finishShift } from '@/features/shift/local';
 import {
   formatCentsAsAmount,
-  isValidAmount,
   parseAmountToCents,
+  parseSignedAmountToCents,
 } from '@/lib/money';
-import { EMPTY_CASH_CLOSE } from './constants';
-import { cashCloseSchema } from './schema';
+import { useOpenShift } from '@/features/shift/hooks';
+import { EMPTY_DAILY_SUMMARY } from './constants';
+import { createDailySummarySchema } from './schema';
 import type {
-  CashCloseValues,
-  UseCashCloseFormOptions,
-  UseCashCloseFormReturn,
+  DailySummaryValues,
+  UseDailySummaryFormOptions,
+  UseDailySummaryFormReturn,
 } from './types';
 
-function toCents(value: string): number {
-  const trimmed = value.trim();
-  return isValidAmount(trimmed) ? parseAmountToCents(trimmed) : 0;
-}
-
-export function useCashCloseForm({
+export function useDailySummaryForm({
   onNext,
-}: UseCashCloseFormOptions): UseCashCloseFormReturn {
-  const saved = useCashierShiftStore((s) => s.cashClose);
-  const setCashClose = useCashierShiftStore((s) => s.setCashClose);
-  const creditTotals = useCashierShiftStore((s) => s.creditTotals);
-  const dailySummary = useCashierShiftStore((s) => s.dailySummary);
-
-  const defaultValues: CashCloseValues = saved
-    ? {
-        totalPos: formatCentsAsAmount(saved.totalPosCents),
-        payouts: EMPTY_CASH_CLOSE.payouts.map((empty, index) => {
-          const entry = saved.payouts[index];
-          return entry
-            ? {
-                description: entry.description,
-                type: entry.type,
-                amount: formatCentsAsAmount(entry.amountCents),
-              }
-            : empty;
-        }),
-        lottoWinner: formatCentsAsAmount(saved.lottoWinnerCents),
-        giftCertificates: formatCentsAsAmount(saved.giftCertificatesCents),
-        redemptions: formatCentsAsAmount(saved.redemptionsCents),
-        safedrops: formatCentsAsAmount(saved.safedropsCents),
-        cashOnHand: formatCentsAsAmount(saved.cashOnHandCents),
-      }
-    : EMPTY_CASH_CLOSE;
-
+}: UseDailySummaryFormOptions): UseDailySummaryFormReturn {
   const shift = useOpenShift();
-  const resetShift = useCashierShiftStore((s) => s.resetShift);
-  const setSaving = useCashierShiftStore((s) => s.setSaving);
+  // The server's id, once known; a shift started offline has none yet, so the cashier enters it.
+  const defaultShiftNumber =
+    (shift?.id ?? null) === null ? '' : String(shift?.id);
+  const saved = useCashierShiftStore((s) => s.dailySummary);
+  const setDailySummary = useCashierShiftStore((s) => s.setDailySummary);
 
-  const form = useForm<CashCloseValues>({
-    resolver: zodResolver(cashCloseSchema),
+  const defaultValues: DailySummaryValues = saved
+    ? {
+        dayEndDate: saved.dayEndDate,
+        dayEndTime: saved.dayEndTime,
+        shiftNumber: String(saved.shiftNumber),
+        shiftChangeReason: saved.shiftChangeReason,
+        fuelSales: formatCentsAsAmount(saved.fuelSalesCents),
+        itemSales: formatCentsAsAmount(saved.itemSalesCents),
+        gst: formatCentsAsAmount(saved.gstCents),
+        hst: formatCentsAsAmount(saved.hstCents),
+        pennyRounding: formatCentsAsAmount(saved.pennyRoundingCents),
+        totalSales: formatCentsAsAmount(saved.totalSalesCents),
+      }
+    : { ...EMPTY_DAILY_SUMMARY, shiftNumber: defaultShiftNumber };
+
+  const form = useForm<DailySummaryValues>({
+    resolver: zodResolver(createDailySummarySchema(defaultShiftNumber)),
     defaultValues,
   });
 
-  const payouts = useWatch({ control: form.control, name: 'payouts' });
-  const totalPos = useWatch({ control: form.control, name: 'totalPos' });
+  const shiftNumber = useWatch({ control: form.control, name: 'shiftNumber' });
+  const needsChangeReason =
+    defaultShiftNumber !== '' && shiftNumber.trim() !== defaultShiftNumber;
 
-  const totalPayoutsCents = payouts.reduce(
-    (sum, row) => sum + toCents(row.amount),
-    0,
-  );
-
-  const posIsEntered = isValidAmount(totalPos.trim());
-  const posMismatch =
-    posIsEntered &&
-    creditTotals !== null &&
-    (toCents(totalPos) !== creditTotals.creditHostCents ||
-      toCents(totalPos) !== creditTotals.creditTerminalCents);
-
-  const handleSubmit = form.handleSubmit(async (values) => {
-    // A second click while the first save is in flight must not double-post.
-    if (useCashierShiftStore.getState().saving) return;
-    const totalPosCents = parseAmountToCents(values.totalPos);
-    const payoutEntries = values.payouts.flatMap((row) =>
-      row.type === ''
-        ? []
-        : [
-            {
-              description: row.description,
-              type: row.type,
-              amountCents: parseAmountToCents(row.amount),
-            },
-          ],
-    );
-    const payoutsCents = payoutEntries.reduce((s, p) => s + p.amountCents, 0);
-    const lottoWinnerCents = parseAmountToCents(values.lottoWinner);
-    const giftCertificatesCents = parseAmountToCents(values.giftCertificates);
-    const redemptionsCents = parseAmountToCents(values.redemptions);
-    const safedropsCents = parseAmountToCents(values.safedrops);
-    const cashOnHandCents = parseAmountToCents(values.cashOnHand);
-
-    // Placeholder formula: the spec leaves "expected amount" to per-site
-    // configuration, so cash = sales not paid by card, less cash taken out.
-    if (dailySummary) {
-      const expectedCents =
-        dailySummary.totalSalesCents -
-        totalPosCents -
-        payoutsCents -
-        lottoWinnerCents -
-        giftCertificatesCents -
-        redemptionsCents -
-        safedropsCents;
-      if (cashOnHandCents !== expectedCents) {
-        form.setError('cashOnHand', {
-          message: `Cash on Hand does not match the expected ${formatCentsAsAmount(expectedCents)}. Please check the numbers again.`,
-        });
-        return;
-      }
-    }
-
-    const cashClose = {
-      totalPosCents,
-      posMismatch,
-      payouts: payoutEntries,
-      lottoWinnerCents,
-      giftCertificatesCents,
-      redemptionsCents,
-      safedropsCents,
-      cashOnHandCents,
-    };
-    setCashClose(cashClose);
-
-    // The shift is saved on this device and sent to the server when it can be reached; nothing here waits for it.
-    if (shift === null || creditTotals === null || dailySummary === null) {
-      form.setError('root', {
-        message:
-          'Shift data is missing. Please start a shift and complete all steps.',
-      });
-      return;
-    }
-
-    setSaving(true);
-    try {
-      await finishShift(
-        shift,
-        buildWrites(
-          buildSubmission(
-            { shiftClientId: shift.clientId, userId: shift.userId },
-            { creditTotals, dailySummary, cashClose },
-          ),
-        ),
-      );
-    } catch (error) {
-      setSaving(false);
-      form.setError('root', {
-        message:
-          error instanceof Error
-            ? error.message
-            : 'Saving the shift failed. Please try again.',
-      });
-      return;
-    }
-    // Saved and closed: clear the entered data so the next shift starts empty.
-    resetShift();
+  const handleSubmit = form.handleSubmit((values) => {
+    const shiftNumber = Number(values.shiftNumber);
+    setDailySummary({
+      dayEndDate: values.dayEndDate,
+      dayEndTime: values.dayEndTime,
+      shiftNumber,
+      shiftChangeReason:
+        String(shiftNumber) === defaultShiftNumber
+          ? ''
+          : values.shiftChangeReason,
+      fuelSalesCents: parseAmountToCents(values.fuelSales),
+      itemSalesCents: parseAmountToCents(values.itemSales),
+      gstCents: parseAmountToCents(values.gst),
+      hstCents: parseAmountToCents(values.hst),
+      pennyRoundingCents: parseSignedAmountToCents(values.pennyRounding),
+      totalSalesCents: parseAmountToCents(values.totalSales),
+    });
     onNext();
   });
 
-  return { form, handleSubmit, totalPayoutsCents, posMismatch };
+  return { form, handleSubmit, needsChangeReason };
 }

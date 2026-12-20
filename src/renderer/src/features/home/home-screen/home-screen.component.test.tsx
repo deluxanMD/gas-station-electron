@@ -127,33 +127,14 @@ describe('HomeScreen shift (real browser)', () => {
       .toBeVisible();
   });
 
-  it('asks before opening Daily Shift and opens it on Continue', async () => {
+  it('opens Daily Shift directly once a shift is open', async () => {
     signInAs('CASHIER');
     seedOpenShift();
     const onSelectModule = vi.fn();
     await renderHome(onSelectModule);
 
     await page.getByRole('button', { name: 'Daily Shift' }).click();
-    await expect
-      .element(page.getByRole('dialog', { name: 'Ready to close your shift?' }))
-      .toBeVisible();
-    expect(onSelectModule).not.toHaveBeenCalled();
-
-    await page.getByRole('button', { name: 'Continue' }).click();
     expect(onSelectModule).toHaveBeenCalledWith('daily-shift');
-  });
-
-  it('stays on the home screen when the confirmation is declined', async () => {
-    signInAs('CASHIER');
-    seedOpenShift();
-    const onSelectModule = vi.fn();
-    await renderHome(onSelectModule);
-
-    await page.getByRole('button', { name: 'Daily Shift' }).click();
-    await page.getByRole('button', { name: 'Not yet' }).click();
-
-    expect(onSelectModule).not.toHaveBeenCalled();
-    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   });
 
   it('needs a till and a slot before the shift can be started', async () => {
@@ -206,11 +187,10 @@ describe('HomeScreen shift (real browser)', () => {
         .not.toBeInTheDocument();
       await page.getByRole('button', { name: /^Daily Shift/ }).click();
       expect(onSelectModule).toHaveBeenCalledWith('daily-shift');
-      await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
     },
   );
 
-  it('has no shift controls or closing prompt for an owner', async () => {
+  it('has no shift controls for an owner', async () => {
     signInAs('OWNER');
     useShiftStore.setState({ current: { status: 'none' } });
     const onSelectModule = vi.fn();
@@ -225,6 +205,5 @@ describe('HomeScreen shift (real browser)', () => {
 
     await page.getByRole('button', { name: /^Daily Shift/ }).click();
     expect(onSelectModule).toHaveBeenCalledWith('daily-shift');
-    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   });
 });

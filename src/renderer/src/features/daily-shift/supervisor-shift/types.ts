@@ -34,18 +34,6 @@ export interface UseFinishSupervisorShift {
   error: string | null;
 }
 
-export interface FuelGradeEntry {
-  grade: string;
-  // Litres in hundredths, so sums stay exact.
-  volumeCentiLitres: number;
-  totalCents: number;
-}
-
-export interface FuelData {
-  grades: FuelGradeEntry[];
-  totalVolumeCentiLitres: number;
-}
-
 export interface FuelDeliveryEntry {
   date: string; // YYYY-MM-DD
   bolNumber: string;
@@ -74,8 +62,6 @@ export interface SupervisorShiftState {
   setSelectedShiftIds: (ids: string[]) => void;
   consolidated: ConsolidatedShifts | null;
   setConsolidated: (consolidated: ConsolidatedShifts | null) => void;
-  fuel: FuelData | null;
-  setFuel: (fuel: FuelData) => void;
   // Null when the supervisor skipped the delivery.
   fuelDelivery: FuelDeliveryEntry | null;
   setFuelDelivery: (delivery: FuelDeliveryEntry | null) => void;

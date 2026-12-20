@@ -1,19 +1,9 @@
-import type { FuelDeliveryValues, FuelVolumeField } from './types';
+import type { FuelDipsValues } from './types';
 
-export const FUEL_DELIVERY_VOLUME_FIELDS: readonly {
-  name: FuelVolumeField;
-  label: string;
-}[] = [
-  { name: 'reg', label: 'REG' },
-  { name: 'prem', label: 'PREM' },
-  { name: 'diesel', label: 'DIESEL' },
-];
+export const DIP_PRODUCTS = ['REGULAR', 'PREMIUM', 'DIESEL'] as const;
 
-export const EMPTY_FUEL_DELIVERY: FuelDeliveryValues = {
+export const EMPTY_FUEL_DIPS: FuelDipsValues = {
   date: '',
-  bolNumber: '',
-  reg: '',
-  prem: '',
-  diesel: '',
-  total: '',
+  time: '',
+  products: DIP_PRODUCTS.map(() => ({ tcVolume: '', ullage90: '' })),
 };

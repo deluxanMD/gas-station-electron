@@ -154,8 +154,7 @@ describe('App navigation (real browser)', () => {
 
     await render(<App />);
     await page.getByRole('button', { name: 'Daily Shift' }).click();
-    await page.getByRole('button', { name: 'Continue' }).click();
-    await expect.element(page.getByText('Step 1 of 3')).toBeVisible();
+    await expect.element(page.getByText('Step 1 of 4')).toBeVisible();
 
     await page.getByRole('button', { name: 'Back to home' }).click();
     await expect.element(page.getByText('Welcome, station1')).toBeVisible();

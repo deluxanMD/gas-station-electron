@@ -1,8 +1,7 @@
 import { ReviewShifts } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-one';
-import { FuelEntry } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-two';
-import { FuelDelivery } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-three';
-import { FuelDips } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-four';
-import { GreenbookReport } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-five';
+import { FuelDelivery } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-two';
+import { FuelDips } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-three';
+import { GreenbookReport } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-four';
 import type { SupervisorStep } from './types';
 
 // Windows follow the Assistant Manager/Shift Lead "Close Day" workflow.
@@ -13,12 +12,6 @@ export const SUPERVISOR_STEPS: readonly SupervisorStep[] = [
     title: 'Review Shifts',
     formId: 'review-shifts-form',
     component: ReviewShifts,
-  },
-  {
-    id: 'fuel',
-    title: 'Fuel',
-    formId: 'fuel-form',
-    component: FuelEntry,
   },
   {
     id: 'fuel-delivery',

@@ -1,29 +1,32 @@
 import { describe, expect, it } from 'vitest';
-import { buildFuelDeliveryRequest } from './api';
+import { buildFuelDipsRequest } from './api';
+import { DIP_PRODUCTS } from './constants';
 
-describe('buildFuelDeliveryRequest', () => {
-  it('converts hundredths to litres', () => {
+describe('buildFuelDipsRequest', () => {
+  it('converts hundredths to litres, one pair per product', () => {
     expect(
-      buildFuelDeliveryRequest(
+      buildFuelDipsRequest(
         { businessDate: '2026-11-09', userId: 8 },
         {
-          date: '2026-11-08',
-          bolNumber: 'BOL-1',
-          regCentiLitres: 500_000,
-          premCentiLitres: 200_050,
-          dieselCentiLitres: 300_000,
-          totalCentiLitres: 1_000_050,
+          date: '2026-11-09',
+          time: '22:15',
+          products: DIP_PRODUCTS.map((product, index) => ({
+            product,
+            tcVolumeCentiLitres: (index + 1) * 1_000_050,
+            ullage90CentiLitres: (index + 1) * 250_000,
+          })),
         },
       ),
     ).toEqual({
       businessDate: '2026-11-09',
       userId: 8,
-      deliveryDate: '2026-11-08',
-      bolNumber: 'BOL-1',
-      reg: 5000,
-      prem: 2000.5,
-      diesel: 3000,
-      total: 10_000.5,
+      dipAt: new Date('2026-11-09T22:15').toISOString(),
+      regularTcVolume: 10_000.5,
+      regularUllage90: 2500,
+      premiumTcVolume: 20_001,
+      premiumUllage90: 5000,
+      dieselTcVolume: 30_001.5,
+      dieselUllage90: 7500,
     });
   });
 });

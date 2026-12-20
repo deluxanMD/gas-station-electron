@@ -26,7 +26,7 @@ describe('Credit Totals window (real browser)', () => {
     await render(<DailyShiftScreen onExit={() => {}} />);
 
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect.element(page.getByText('Step 1 of 3')).toBeVisible();
+    await expect.element(page.getByText('Step 1 of 4')).toBeVisible();
     await expect.element(page.getByText('Required').first()).toBeVisible();
   });
 
@@ -41,7 +41,7 @@ describe('Credit Totals window (real browser)', () => {
     await page.getByLabelText('SV Redemption').fill('3.07');
     await page.getByRole('button', { name: 'Next' }).click();
 
-    await expect.element(page.getByText('Step 2 of 3')).toBeVisible();
+    await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
     expect(useCashierShiftStore.getState().creditTotals).toEqual({
       creditTerminalCents: 10_050,
       creditHostCents: 10_050,

@@ -23,6 +23,7 @@ const DRAFTS = [
     clear: (): void => {
       useCashierShiftStore.setState({
         creditTotals: null,
+        fuel: null,
         dailySummary: null,
         cashClose: null,
       });
@@ -35,7 +36,6 @@ const DRAFTS = [
     name: SUPERVISOR_DRAFT_NAME,
     clear: (): void => {
       useSupervisorShiftStore.setState({
-        fuel: null,
         fuelDelivery: null,
         fuelDips: null,
       });

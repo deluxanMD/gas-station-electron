@@ -53,6 +53,9 @@ export const CONSOLIDATED: ConsolidatedShifts = {
     safedropsCents: 2000,
     cashOnHandCents: 5773,
   },
+  fuel: {
+    totalSalesCents: 4500,
+  },
 };
 
 interface ShiftApiStub {
