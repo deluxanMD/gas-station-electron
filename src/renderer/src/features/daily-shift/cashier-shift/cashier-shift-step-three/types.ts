@@ -1,31 +1,27 @@
 import type { UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
-import type { cashCloseSchema } from './schema';
+import type { createDailySummarySchema } from './schema';
 
 // Amounts stay as the text the cashier typed; they become cents on submit.
-export type CashCloseValues = z.infer<typeof cashCloseSchema>;
-export type PayoutRowValues = CashCloseValues['payouts'][number];
+export type DailySummaryValues = z.infer<
+  ReturnType<typeof createDailySummarySchema>
+>;
 
-export type CashCloseAmountField =
-  | 'lottoWinner'
-  | 'giftCertificates'
-  | 'redemptions'
-  | 'safedrops'
-  | 'cashOnHand';
+export type DailySummaryAmountField =
+  'fuelSales' | 'itemSales' | 'gst' | 'hst' | 'pennyRounding' | 'totalSales';
 
-export interface CashCloseProps {
+export interface DailySummaryProps {
   formId: string;
   onNext: () => void;
 }
 
-export interface UseCashCloseFormOptions {
+export interface UseDailySummaryFormOptions {
   onNext: () => void;
 }
 
-export interface UseCashCloseFormReturn {
-  form: UseFormReturn<CashCloseValues>;
-  handleSubmit: ReturnType<UseFormReturn<CashCloseValues>['handleSubmit']>;
-  totalPayoutsCents: number;
-  // Card sales differ from the Credit Totals entered in step 1: alert Manager.
-  posMismatch: boolean;
+export interface UseDailySummaryFormReturn {
+  form: UseFormReturn<DailySummaryValues>;
+  handleSubmit: ReturnType<UseFormReturn<DailySummaryValues>['handleSubmit']>;
+  // True once the shift number differs from the prepopulated one.
+  needsChangeReason: boolean;
 }

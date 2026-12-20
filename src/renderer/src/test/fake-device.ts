@@ -116,6 +116,9 @@ export function installFakeDevice(
             safedropsCents: 0,
             cashOnHandCents: 0,
           },
+          fuel: {
+            totalSalesCents: 0,
+          },
           incompleteClientIds: [],
         }),
       ),

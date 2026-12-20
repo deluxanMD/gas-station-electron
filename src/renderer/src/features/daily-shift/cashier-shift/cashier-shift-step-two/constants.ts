@@ -1,27 +1,24 @@
-import type { DailySummaryAmountField, DailySummaryValues } from './types';
+import type { FuelRequestGrade, FuelValues } from './types';
 
-export const DAILY_SUMMARY_AMOUNT_FIELDS: readonly {
-  name: DailySummaryAmountField;
-  label: string;
-}[] = [
-  { name: 'fuelSales', label: 'Fuel Sales' },
-  { name: 'itemSales', label: 'Item Sales' },
-  { name: 'gst', label: 'GST' },
-  { name: 'hst', label: 'HST' },
-  { name: 'pennyRounding', label: 'Penny Rounding' },
-  { name: 'totalSales', label: 'Total Sales' },
-];
+export const FUEL_GRADES = [
+  'BIODIESEL',
+  'REG-87',
+  'EXTRA-89',
+  'SUPR-91',
+  'PLUS-93',
+] as const;
 
-export const EMPTY_DAILY_SUMMARY: DailySummaryValues = {
-  dayEndDate: '',
-  dayEndTime: '',
-  // Prefilled with the shift id at runtime.
-  shiftNumber: '',
-  shiftChangeReason: '',
-  fuelSales: '',
-  itemSales: '',
-  gst: '',
-  hst: '',
-  pennyRounding: '',
+export const EMPTY_FUEL: FuelValues = {
+  grades: FUEL_GRADES.map(() => ({ volume: '', total: '' })),
+  totalVolume: '',
   totalSales: '',
 };
+
+// Request field prefix for each grade, in FUEL_GRADES order.
+export const FUEL_REQUEST_KEYS: readonly FuelRequestGrade[] = [
+  'biodiesel',
+  'reg87',
+  'extra89',
+  'supr91',
+  'plus93',
+];

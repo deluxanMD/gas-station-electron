@@ -18,11 +18,7 @@ export interface UseShiftHeader extends UseStartShift {
 }
 
 export interface UseModuleSelection {
-  // True while the closing confirmation is showing.
-  confirmOpen: boolean;
-  setConfirmOpen: (open: boolean) => void;
   select: (id: ModuleId) => void;
-  confirm: () => void;
   // A locked module cannot be opened yet (Daily Shift needs an open shift).
   isLocked: (id: ModuleId) => boolean;
 }

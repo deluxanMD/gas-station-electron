@@ -13,7 +13,7 @@ export function ConsolidatedValues({
       {incomplete > 0 ? (
         <p role="alert" className="text-sm text-warning-foreground">
           {incomplete} selected shift(s) are missing credit totals, a daily
-          summary or payouts and count as zero.
+          summary, payouts or fuel and count as zero.
         </p>
       ) : null}
       {CONSOLIDATED_SECTIONS.map(({ title, rows }) => (

@@ -344,6 +344,7 @@ describe('LocalShifts.consolidate', () => {
           payload: { totalSales: 100 },
         },
         { entity: 'payouts', path: 'payouts', payload: { cashOnHand: 57.75 } },
+        { entity: 'fuel', path: 'fuel', payload: { totalSales: 25 } },
       ],
     });
 
@@ -352,6 +353,7 @@ describe('LocalShifts.consolidate', () => {
     expect(result.creditTotals.creditTerminalCents).toBe(1050);
     expect(result.dailySummary.totalSalesCents).toBe(10_000);
     expect(result.payoutsAndCash.cashOnHandCents).toBe(5775);
+    expect(result.fuel.totalSalesCents).toBe(2500);
     expect(result.incompleteClientIds).toEqual([]);
   });
 
@@ -373,9 +375,9 @@ describe('LocalShifts.consolidate', () => {
 describe('LocalShifts.saveDay', () => {
   const writes = [
     {
-      entity: 'fuel',
-      path: 'fuel',
-      payload: { userId: 7, businessDate: '2026-01-01', totalVolume: 5 },
+      entity: 'fuel-delivery',
+      path: 'fuel-deliveries',
+      payload: { userId: 7, businessDate: '2026-01-01', totalCentiLitres: 5 },
     },
     {
       entity: 'fuel-dip',
@@ -388,7 +390,7 @@ describe('LocalShifts.saveDay', () => {
     shifts.saveDay({ userId: 7, writes });
 
     const queued = outbox.list();
-    expect(queued.map((e) => e.path)).toEqual(['fuel', 'fuel-dips']);
+    expect(queued.map((e) => e.path)).toEqual(['fuel-deliveries', 'fuel-dips']);
     expect(
       queued.every((e) => e.userId === 7 && e.shiftClientId === null),
     ).toBe(true);

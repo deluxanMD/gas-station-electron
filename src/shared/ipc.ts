@@ -271,6 +271,9 @@ export interface LocalConsolidation {
     safedropsCents: number;
     cashOnHandCents: number;
   };
-  // Shifts missing at least one of their credit totals, daily summary or payouts; they count as zero.
+  fuel: {
+    totalSalesCents: number;
+  };
+  // Shifts missing at least one of their credit totals, daily summary, payouts or fuel; they count as zero.
   incompleteClientIds: string[];
 }

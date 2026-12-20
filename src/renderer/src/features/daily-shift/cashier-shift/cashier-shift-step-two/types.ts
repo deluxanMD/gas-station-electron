@@ -1,27 +1,23 @@
 import type { UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
-import type { createDailySummarySchema } from './schema';
+import type { fuelSchema } from './schema';
 
-// Amounts stay as the text the cashier typed; they become cents on submit.
-export type DailySummaryValues = z.infer<
-  ReturnType<typeof createDailySummarySchema>
->;
+// Numbers stay as the text the user typed; they become fixed-point on submit.
+export type FuelValues = z.infer<typeof fuelSchema>;
 
-export type DailySummaryAmountField =
-  'fuelSales' | 'itemSales' | 'gst' | 'hst' | 'pennyRounding' | 'totalSales';
-
-export interface DailySummaryProps {
+export interface FuelEntryProps {
   formId: string;
   onNext: () => void;
 }
 
-export interface UseDailySummaryFormOptions {
+export interface UseFuelEntryFormOptions {
   onNext: () => void;
 }
 
-export interface UseDailySummaryFormReturn {
-  form: UseFormReturn<DailySummaryValues>;
-  handleSubmit: ReturnType<UseFormReturn<DailySummaryValues>['handleSubmit']>;
-  // True once the shift number differs from the prepopulated one.
-  needsChangeReason: boolean;
+export interface UseFuelEntryFormReturn {
+  form: UseFormReturn<FuelValues>;
+  handleSubmit: ReturnType<UseFormReturn<FuelValues>['handleSubmit']>;
 }
+
+export type FuelRequestGrade =
+  'biodiesel' | 'reg87' | 'extra89' | 'supr91' | 'plus93';

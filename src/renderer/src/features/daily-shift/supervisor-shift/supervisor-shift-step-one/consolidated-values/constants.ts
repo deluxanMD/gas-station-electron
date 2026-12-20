@@ -67,4 +67,8 @@ export const CONSOLIDATED_SECTIONS: readonly ConsolidatedSectionDefinition[] = [
       },
     ],
   },
+  {
+    title: 'Fuel',
+    rows: [{ label: 'Total Sales', cents: (c) => c.fuel.totalSalesCents }],
+  },
 ];

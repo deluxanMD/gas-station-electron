@@ -1,67 +1,49 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import type { FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { useSupervisorShiftStore } from '@/features/daily-shift/supervisor-shift/supervisor-shift-store';
-import type { FuelDeliveryEntry } from '@/features/daily-shift/supervisor-shift/types';
 import { formatCentsAsAmount, parseAmountToCents } from '@/lib/money';
-import { EMPTY_FUEL_DELIVERY } from './constants';
-import { fuelDeliverySchema } from './schema';
+import { DIP_PRODUCTS, EMPTY_FUEL_DIPS } from './constants';
+import { fuelDipsSchema } from './schema';
 import type {
-  FuelDeliveryValues,
-  UseFuelDeliveryFormOptions,
-  UseFuelDeliveryFormReturn,
+  FuelDipsValues,
+  UseFuelDipsFormOptions,
+  UseFuelDipsFormReturn,
 } from './types';
 
-function isBlank(values: FuelDeliveryValues): boolean {
-  return Object.values(values).every((value) => value.trim() === '');
-}
-
-function toValues(saved: FuelDeliveryEntry | null): FuelDeliveryValues {
-  if (!saved) return EMPTY_FUEL_DELIVERY;
-  return {
-    date: saved.date,
-    bolNumber: saved.bolNumber,
-    reg: formatCentsAsAmount(saved.regCentiLitres),
-    prem: formatCentsAsAmount(saved.premCentiLitres),
-    diesel: formatCentsAsAmount(saved.dieselCentiLitres),
-    total: formatCentsAsAmount(saved.totalCentiLitres),
-  };
-}
-
-export function useFuelDeliveryForm({
+export function useFuelDipsForm({
   onNext,
-}: UseFuelDeliveryFormOptions): UseFuelDeliveryFormReturn {
-  const saved = useSupervisorShiftStore((s) => s.fuelDelivery);
-  const setFuelDelivery = useSupervisorShiftStore((s) => s.setFuelDelivery);
+}: UseFuelDipsFormOptions): UseFuelDipsFormReturn {
+  const saved = useSupervisorShiftStore((s) => s.fuelDips);
+  const setFuelDips = useSupervisorShiftStore((s) => s.setFuelDips);
 
-  const form = useForm<FuelDeliveryValues>({
-    resolver: zodResolver(fuelDeliverySchema),
-    defaultValues: toValues(saved),
+  const defaultValues: FuelDipsValues = saved
+    ? {
+        date: saved.date,
+        time: saved.time,
+        products: saved.products.map((product) => ({
+          tcVolume: formatCentsAsAmount(product.tcVolumeCentiLitres),
+          ullage90: formatCentsAsAmount(product.ullage90CentiLitres),
+        })),
+      }
+    : EMPTY_FUEL_DIPS;
+
+  const form = useForm<FuelDipsValues>({
+    resolver: zodResolver(fuelDipsSchema),
+    defaultValues,
   });
 
-  // Saved to the API with the rest of the shift on the last step.
-  const keep = form.handleSubmit((values) => {
-    setFuelDelivery({
+  const handleSubmit = form.handleSubmit((values) => {
+    setFuelDips({
       date: values.date,
-      bolNumber: values.bolNumber.trim(),
-      regCentiLitres: parseAmountToCents(values.reg),
-      premCentiLitres: parseAmountToCents(values.prem),
-      dieselCentiLitres: parseAmountToCents(values.diesel),
-      totalCentiLitres: parseAmountToCents(values.total),
+      time: values.time,
+      products: values.products.map((product, index) => ({
+        product: DIP_PRODUCTS[index],
+        tcVolumeCentiLitres: parseAmountToCents(product.tcVolume),
+        ullage90CentiLitres: parseAmountToCents(product.ullage90),
+      })),
     });
     onNext();
   });
-
-  // A delivery is optional, so an empty form just moves on.
-  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
-    event.preventDefault();
-    if (isBlank(form.getValues())) {
-      setFuelDelivery(null);
-      onNext();
-      return;
-    }
-    void keep();
-  };
 
   return { form, handleSubmit };
 }

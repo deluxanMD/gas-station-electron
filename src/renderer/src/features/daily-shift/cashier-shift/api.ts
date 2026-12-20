@@ -1,9 +1,12 @@
+import { FUEL_REQUEST_KEYS } from '@/features/daily-shift/cashier-shift/cashier-shift-step-two/constants';
 import type { ShiftWriteInput } from '@/lib/ipc';
 import type {
   CashierShiftSubmission,
   CashCloseData,
   CreditTotalsCents,
   DailySummaryData,
+  FuelData,
+  FuelPayload,
   PayoutType,
 } from './types';
 
@@ -24,15 +27,43 @@ function toEndDate(date: string, time: string): string {
   return new Date(`${date}T${time}`).toISOString();
 }
 
+function buildFuelPayload(
+  ids: { shiftClientId: string; userId: number },
+  fuel: FuelData,
+): FuelPayload {
+  const payload: FuelPayload = {
+    ...ids,
+    biodieselVolume: 0,
+    biodieselTotal: 0,
+    reg87Volume: 0,
+    reg87Total: 0,
+    extra89Volume: 0,
+    extra89Total: 0,
+    supr91Volume: 0,
+    supr91Total: 0,
+    plus93Volume: 0,
+    plus93Total: 0,
+    totalVolume: toDollars(fuel.totalVolumeCentiLitres),
+    totalSales: toDollars(fuel.totalSalesCents),
+  };
+  for (const [index, entry] of fuel.grades.entries()) {
+    const key = FUEL_REQUEST_KEYS[index];
+    payload[`${key}Volume`] = toDollars(entry.volumeCentiLitres);
+    payload[`${key}Total`] = toDollars(entry.totalCents);
+  }
+  return payload;
+}
+
 export function buildSubmission(
   ids: { shiftClientId: string; userId: number },
   data: {
     creditTotals: CreditTotalsCents;
+    fuel: FuelData;
     dailySummary: DailySummaryData;
     cashClose: CashCloseData;
   },
 ): CashierShiftSubmission {
-  const { creditTotals: c, dailySummary: d, cashClose: p } = data;
+  const { creditTotals: c, fuel, dailySummary: d, cashClose: p } = data;
 
   const payoutTotals = {
     lottoPayout: 0,
@@ -53,6 +84,7 @@ export function buildSubmission(
       fleet: toDollars(c.fleetCents),
       svRedemption: toDollars(c.svRedemptionCents),
     },
+    fuel: buildFuelPayload(ids, fuel),
     dailySummary: {
       ...ids,
       endDate: toEndDate(d.dayEndDate, d.dayEndTime),
@@ -79,7 +111,7 @@ export function buildSubmission(
   };
 }
 
-// The three tables written when the shift is saved, as records for the sync engine to send.
+// The four tables written when the shift is saved, as records for the sync engine to send.
 export function buildWrites(
   submission: CashierShiftSubmission,
 ): ShiftWriteInput[] {
@@ -88,6 +120,11 @@ export function buildWrites(
       entity: 'credit-totals',
       path: 'credit-totals',
       payload: { ...submission.creditTotals },
+    },
+    {
+      entity: 'fuel',
+      path: 'fuel',
+      payload: { ...submission.fuel },
     },
     {
       entity: 'daily-summary',

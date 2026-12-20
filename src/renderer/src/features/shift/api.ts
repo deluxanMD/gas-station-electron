@@ -143,6 +143,7 @@ function combine(
     creditTotals: addSections(server?.creditTotals, local?.creditTotals),
     dailySummary: addSections(server?.dailySummary, local?.dailySummary),
     payoutsAndCash: addSections(server?.payoutsAndCash, local?.payoutsAndCash),
+    fuel: addSections(server?.fuel, local?.fuel),
   };
 }
 

@@ -1,5 +1,4 @@
 import type { JSX } from 'react';
-import { Modal } from '@/components/modal';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Can } from '@/features/auth/can';
@@ -14,8 +13,7 @@ export function HomeScreen({
 }: HomeScreenProps): JSX.Element {
   const modules = useVisibleModules();
   const shift = useShiftHeader();
-  const { confirmOpen, setConfirmOpen, select, confirm, isLocked } =
-    useModuleSelection(onSelectModule);
+  const { select, isLocked } = useModuleSelection(onSelectModule);
 
   return (
     <div className="flex flex-1 flex-col gap-4 p-4">
@@ -71,15 +69,6 @@ export function HomeScreen({
           );
         })}
       </section>
-      <Modal
-        open={confirmOpen}
-        onOpenChange={setConfirmOpen}
-        title="Ready to close your shift?"
-        description="You are about to enter the closing steps. Your shift ends when you save and close at the last step."
-        approveLabel="Continue"
-        cancelLabel="Not yet"
-        onApprove={confirm}
-      />
     </div>
   );
 }

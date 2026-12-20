@@ -53,6 +53,10 @@ const fullShift = (clientId: string, scale = 1): OutboxEntry[] => [
     safedrops: 200 * scale,
     cashOnHand: 577.3 * scale,
   }),
+  entry(clientId, 'fuel', {
+    totalVolume: 500 * scale,
+    totalSales: 1250 * scale,
+  }),
 ];
 
 describe('consolidate', () => {
@@ -81,6 +85,7 @@ describe('consolidate', () => {
       safedropsCents: 20_000,
       cashOnHandCents: 57_730,
     });
+    expect(result.fuel).toEqual({ totalSalesCents: 125_000 });
     expect(result.incompleteClientIds).toEqual([]);
   });
 

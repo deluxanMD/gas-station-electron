@@ -1,32 +1,20 @@
-import type { FuelData } from '@/features/daily-shift/supervisor-shift/types';
-import { FUEL_REQUEST_KEYS } from './constants';
-import type { FuelRequest } from './types';
+import type { FuelDeliveryEntry } from '@/features/daily-shift/supervisor-shift/types';
+import type { FuelDeliveryRequest } from './types';
 import type { DayRecordIds } from '@/features/shift/types';
 
-const toUnits = (hundredths: number): number => hundredths / 100;
+const toLitres = (hundredths: number): number => hundredths / 100;
 
-export function buildFuelRequest(
+export function buildFuelDeliveryRequest(
   ids: DayRecordIds,
-  fuel: FuelData,
-): FuelRequest {
-  const request: FuelRequest = {
+  delivery: FuelDeliveryEntry,
+): FuelDeliveryRequest {
+  return {
     ...ids,
-    biodieselVolume: 0,
-    biodieselTotal: 0,
-    reg87Volume: 0,
-    reg87Total: 0,
-    extra89Volume: 0,
-    extra89Total: 0,
-    supr91Volume: 0,
-    supr91Total: 0,
-    plus93Volume: 0,
-    plus93Total: 0,
-    totalVolume: toUnits(fuel.totalVolumeCentiLitres),
+    deliveryDate: delivery.date,
+    bolNumber: delivery.bolNumber,
+    reg: toLitres(delivery.regCentiLitres),
+    prem: toLitres(delivery.premCentiLitres),
+    diesel: toLitres(delivery.dieselCentiLitres),
+    total: toLitres(delivery.totalCentiLitres),
   };
-  for (const [index, entry] of fuel.grades.entries()) {
-    const key = FUEL_REQUEST_KEYS[index];
-    request[`${key}Volume`] = toUnits(entry.volumeCentiLitres);
-    request[`${key}Total`] = toUnits(entry.totalCents);
-  }
-  return request;
 }

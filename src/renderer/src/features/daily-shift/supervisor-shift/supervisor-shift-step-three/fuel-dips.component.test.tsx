@@ -6,7 +6,6 @@ import { resetShiftStore, seedOpenShift } from '@/features/shift/test-utils';
 import { stubShiftApi } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-one/test-utils';
 import { DailyShiftScreen } from '@/features/daily-shift/daily-shift-screen';
 import { useSupervisorShiftStore } from '@/features/daily-shift/supervisor-shift/supervisor-shift-store';
-import { FUEL_GRADES } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-two/constants';
 import { DIP_PRODUCTS } from './constants';
 
 function encodePart(value: object): string {
@@ -20,14 +19,8 @@ async function openDipsStep(): Promise<void> {
   seedOpenShift();
   await render(<DailyShiftScreen onExit={() => {}} />);
   await page.getByRole('button', { name: 'Next' }).click();
-  for (const grade of FUEL_GRADES) {
-    await page.getByLabelText(`${grade} volume`).fill('1');
-    await page.getByLabelText(`${grade} total`).fill('1');
-  }
-  await page.getByLabelText('Total volume').fill('5');
   await page.getByRole('button', { name: 'Next' }).click();
-  await page.getByRole('button', { name: 'Next' }).click();
-  await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
+  await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
 }
 
 describe('Add Fuel Dips window (real browser)', () => {
@@ -37,7 +30,6 @@ describe('Add Fuel Dips window (real browser)', () => {
     useAuthStore.getState().signOut();
     useSupervisorShiftStore.setState({
       selectedShiftIds: [],
-      fuel: null,
       fuelDelivery: null,
       fuelDips: null,
     });
@@ -49,7 +41,7 @@ describe('Add Fuel Dips window (real browser)', () => {
     await page.getByRole('button', { name: 'Next' }).click();
 
     await expect.element(page.getByText('Required').first()).toBeVisible();
-    await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
+    await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
     expect(useSupervisorShiftStore.getState().fuelDips).toBeNull();
   });
 
@@ -63,7 +55,7 @@ describe('Add Fuel Dips window (real browser)', () => {
     }
     await page.getByRole('button', { name: 'Next' }).click();
 
-    await expect.element(page.getByText('Step 5 of 5')).toBeVisible();
+    await expect.element(page.getByText('Step 4 of 4')).toBeVisible();
     expect(useSupervisorShiftStore.getState().fuelDips).toEqual({
       date: '2026-11-09',
       time: '22:15',

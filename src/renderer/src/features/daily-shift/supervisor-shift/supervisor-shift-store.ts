@@ -14,8 +14,6 @@ export const useSupervisorShiftStore = create<SupervisorShiftState>()(
       setSelectedShiftIds: (selectedShiftIds) => set({ selectedShiftIds }),
       consolidated: null,
       setConsolidated: (consolidated) => set({ consolidated }),
-      fuel: null,
-      setFuel: (fuel) => set({ fuel }),
       fuelDelivery: null,
       setFuelDelivery: (fuelDelivery) => set({ fuelDelivery }),
       fuelDips: null,
@@ -25,8 +23,7 @@ export const useSupervisorShiftStore = create<SupervisorShiftState>()(
       name: SUPERVISOR_DRAFT_NAME,
       storage: createJSONStorage(() => draftStorage),
       skipHydration: true,
-      partialize: ({ fuel, fuelDelivery, fuelDips }) => ({
-        fuel,
+      partialize: ({ fuelDelivery, fuelDips }) => ({
         fuelDelivery,
         fuelDips,
       }),

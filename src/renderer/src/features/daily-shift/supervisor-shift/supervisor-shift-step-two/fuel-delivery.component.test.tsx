@@ -6,7 +6,6 @@ import { resetShiftStore, seedOpenShift } from '@/features/shift/test-utils';
 import { stubShiftApi } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-one/test-utils';
 import { DailyShiftScreen } from '@/features/daily-shift/daily-shift-screen';
 import { useSupervisorShiftStore } from '@/features/daily-shift/supervisor-shift/supervisor-shift-store';
-import { FUEL_GRADES } from '@/features/daily-shift/supervisor-shift/supervisor-shift-step-two/constants';
 
 function encodePart(value: object): string {
   return btoa(JSON.stringify(value));
@@ -19,13 +18,7 @@ async function openDeliveryStep(): Promise<ReturnType<typeof vi.fn>> {
   seedOpenShift();
   await render(<DailyShiftScreen onExit={() => {}} />);
   await page.getByRole('button', { name: 'Next' }).click();
-  for (const grade of FUEL_GRADES) {
-    await page.getByLabelText(`${grade} volume`).fill('1');
-    await page.getByLabelText(`${grade} total`).fill('1');
-  }
-  await page.getByLabelText('Total volume').fill('5');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await expect.element(page.getByText('Step 3 of 5')).toBeVisible();
+  await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
   return fetchMock;
 }
 
@@ -45,7 +38,6 @@ describe('Fuel Delivery window (real browser)', () => {
     useAuthStore.getState().signOut();
     useSupervisorShiftStore.setState({
       selectedShiftIds: [],
-      fuel: null,
       fuelDelivery: null,
     });
     localStorage.clear();
@@ -54,7 +46,7 @@ describe('Fuel Delivery window (real browser)', () => {
   it('lets the supervisor skip the delivery with Next', async () => {
     const fetchMock = await openDeliveryStep();
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
+    await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
     expect(useSupervisorShiftStore.getState().fuelDelivery).toBeNull();
     expect(
       fetchMock.mock.calls.some(([url]) =>
@@ -76,7 +68,7 @@ describe('Fuel Delivery window (real browser)', () => {
     await page.getByRole('button', { name: 'Next' }).click();
 
     await expect.element(page.getByText(/Please recheck/)).toBeVisible();
-    await expect.element(page.getByText('Step 3 of 5')).toBeVisible();
+    await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
     expect(useSupervisorShiftStore.getState().fuelDelivery).toBeNull();
   });
 
@@ -85,7 +77,7 @@ describe('Fuel Delivery window (real browser)', () => {
     await fillDelivery('10000.50');
     await page.getByRole('button', { name: 'Next' }).click();
 
-    await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
+    await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
     expect(useSupervisorShiftStore.getState().fuelDelivery).toEqual({
       date: '2026-11-08',
       bolNumber: 'BOL-1001',

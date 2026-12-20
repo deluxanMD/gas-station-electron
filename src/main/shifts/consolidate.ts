@@ -3,6 +3,7 @@ import type { LocalConsolidation, OutboxEntry } from '../../shared/ipc';
 const CREDIT_TOTALS = 'credit-totals';
 const DAILY_SUMMARY = 'daily-summary';
 const PAYOUTS = 'payouts';
+const FUEL = 'fuel';
 
 // Amounts are saved as dollars, like the API takes them; each is rounded to whole cents before summing, as the server
 // does, so a total never drifts by a cent.
@@ -67,6 +68,9 @@ export function consolidate(
       safedropsCents: 0,
       cashOnHandCents: 0,
     },
+    fuel: {
+      totalSalesCents: 0,
+    },
     incompleteClientIds: [],
   };
 
@@ -75,7 +79,8 @@ export function consolidate(
     const credit = forShift?.get(CREDIT_TOTALS);
     const summary = forShift?.get(DAILY_SUMMARY);
     const payouts = forShift?.get(PAYOUTS);
-    if (!credit || !summary || !payouts)
+    const fuel = forShift?.get(FUEL);
+    if (!credit || !summary || !payouts || !fuel)
       result.incompleteClientIds.push(clientId);
 
     const c = result.creditTotals;
@@ -105,6 +110,8 @@ export function consolidate(
     p.redemptionsCents += cents(payouts, 'redemptions');
     p.safedropsCents += cents(payouts, 'safedrops');
     p.cashOnHandCents += cents(payouts, 'cashOnHand');
+
+    result.fuel.totalSalesCents += cents(fuel, 'totalSales');
   }
   return result;
 }

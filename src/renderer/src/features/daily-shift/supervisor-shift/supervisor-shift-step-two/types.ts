@@ -1,41 +1,36 @@
+import type { FormEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
-import type { fuelSchema } from './schema';
+import type { fuelDeliverySchema } from './schema';
 
-// Numbers stay as the text the user typed; they become fixed-point on submit.
-export type FuelValues = z.infer<typeof fuelSchema>;
+// Numbers stay as the text the user typed; they become fixed-point on add.
+export type FuelDeliveryValues = z.infer<typeof fuelDeliverySchema>;
 
-export interface FuelEntryProps {
+export type FuelVolumeField = 'reg' | 'prem' | 'diesel';
+
+export interface FuelDeliveryProps {
   formId: string;
   onNext: () => void;
 }
 
-export interface UseFuelEntryFormOptions {
+export interface UseFuelDeliveryFormOptions {
   onNext: () => void;
 }
 
-export interface UseFuelEntryFormReturn {
-  form: UseFormReturn<FuelValues>;
-  handleSubmit: ReturnType<UseFormReturn<FuelValues>['handleSubmit']>;
+export interface UseFuelDeliveryFormReturn {
+  form: UseFormReturn<FuelDeliveryValues>;
+  handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
 
-export type FuelRequestGrade =
-  'biodiesel' | 'reg87' | 'extra89' | 'supr91' | 'plus93';
-
-// Body of POST /fuel. Volumes are litres and totals dollars, as the API stores.
-export interface FuelRequest {
+// Body of POST /fuel-deliveries. Volumes are litres, as the API stores.
+export interface FuelDeliveryRequest {
   // The business day (YYYY-MM-DD) it belongs to; there is no shift.
   businessDate: string;
   userId: number;
-  biodieselVolume: number;
-  biodieselTotal: number;
-  reg87Volume: number;
-  reg87Total: number;
-  extra89Volume: number;
-  extra89Total: number;
-  supr91Volume: number;
-  supr91Total: number;
-  plus93Volume: number;
-  plus93Total: number;
-  totalVolume: number;
+  deliveryDate: string;
+  bolNumber: string;
+  reg: number;
+  prem: number;
+  diesel: number;
+  total: number;
 }
