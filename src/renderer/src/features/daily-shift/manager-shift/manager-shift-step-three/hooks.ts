@@ -3,8 +3,9 @@ import { useEffect, useState, type FormEvent } from 'react';
 import { useForm, useWatch } from 'react-hook-form';
 import { useFormDraft } from '@/features/daily-shift/use-form-draft';
 import { useManagerShiftStore } from '@/features/daily-shift/manager-shift/manager-shift-store';
+import { useScratchDenominationsStore } from '@/features/daily-shift/manager-shift/scratch-denominations-store';
 import { fetchLatestScratchTickets } from './api';
-import { calculateRow } from './calculate';
+import { calculateRow, zeroHiddenRows } from './calculate';
 import { EMPTY_SCRATCH_TICKETS, SCRATCH_DENOMINATIONS } from './constants';
 import { scratchTicketsSchema } from './schema';
 import type {
@@ -18,14 +19,29 @@ export function useScratchTicketsForm({
 }: UseScratchTicketsFormOptions): UseScratchTicketsFormReturn {
   const setDraft = useManagerShiftStore((s) => s.setDraft);
   const showErrors = useManagerShiftStore((s) => s.showErrors);
+  const selectedSlot = useManagerShiftStore((s) => s.selectedSlot);
+  const visibleBills = useScratchDenominationsStore((s) => s.visible);
   // Open is only prefilled for a fresh form, not over what was typed before.
   const [saved] = useState(
     () => useManagerShiftStore.getState().drafts.scratchTickets,
   );
 
+  // The shift number is the slot picked in step 1; it is never typed, so it always replaces what a draft holds.
+  const shiftNumber = selectedSlot ? String(selectedSlot.slotNumber) : '';
+  const [defaultValues] = useState<ScratchTicketsValues>(() => ({
+    ...(saved ?? EMPTY_SCRATCH_TICKETS),
+    shiftNumber,
+  }));
+
   const form = useForm<ScratchTicketsValues>({
-    resolver: zodResolver(scratchTicketsSchema),
-    defaultValues: saved ?? EMPTY_SCRATCH_TICKETS,
+    // Bills the manager hid are not checked: they count as zero.
+    resolver: (values, context, options) =>
+      zodResolver(scratchTicketsSchema)(
+        zeroHiddenRows(values, visibleBills),
+        context,
+        options,
+      ),
+    defaultValues,
   });
 
   useFormDraft(
@@ -48,6 +64,7 @@ export function useScratchTicketsForm({
             (l) => l.denomination === denomination,
           );
           const name = `rows.${index}.open` as const;
+          if (!visibleBills.includes(denomination)) continue;
           if (line && form.getValues(name) === '0') {
             form.setValue(name, String(line.closeCount));
           }
@@ -60,14 +77,17 @@ export function useScratchTicketsForm({
     return () => {
       cancelled = true;
     };
-  }, [form, hasSaved]);
+  }, [form, hasSaved, visibleBills]);
 
   const rows = useWatch({ control: form.control, name: 'rows' });
   const calculations = rows.map((row, index) =>
     calculateRow(row, SCRATCH_DENOMINATIONS[index]),
   );
   const totalAmountCents = calculations.reduce(
-    (sum, { amountCents }) => sum + amountCents,
+    (sum, { amountCents }, index) =>
+      visibleBills.includes(SCRATCH_DENOMINATIONS[index])
+        ? sum + amountCents
+        : sum,
     0,
   );
 
@@ -77,5 +97,11 @@ export function useScratchTicketsForm({
     onNext();
   };
 
-  return { form, handleSubmit, calculations, totalAmountCents };
+  return {
+    form,
+    handleSubmit,
+    calculations,
+    totalAmountCents,
+    visibleBills,
+  };
 }

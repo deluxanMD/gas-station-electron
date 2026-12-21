@@ -22,12 +22,32 @@ export function calculateRow(
   return { soldCount, amountCents: soldCount * denomination * 100 };
 }
 
+const ZERO_ROW: ScratchTicketsValues['rows'][number] = {
+  open: '0',
+  close: '0',
+  activations: '0',
+};
+
+// A bill the manager hid is not counted: its row is all zeros, whatever an old draft or the previous close put there.
+export function zeroHiddenRows(
+  values: ScratchTicketsValues,
+  visible: readonly number[],
+): ScratchTicketsValues {
+  return {
+    ...values,
+    rows: values.rows.map((row, index) =>
+      visible.includes(SCRATCH_DENOMINATIONS[index]) ? row : ZERO_ROW,
+    ),
+  };
+}
+
 // What the typed counts add up to. Works on unchecked text (a count that is not a number counts as 0), so the
 // reconciliation can show figures before the final check.
 export function buildScratchTickets(
   values: ScratchTicketsValues,
+  visible: readonly number[] = SCRATCH_DENOMINATIONS,
 ): ScratchTicketsData {
-  const rows = values.rows.map((row, index) => {
+  const rows = zeroHiddenRows(values, visible).rows.map((row, index) => {
     const denomination = SCRATCH_DENOMINATIONS[index];
     const { soldCount, amountCents } = calculateRow(row, denomination);
     return {

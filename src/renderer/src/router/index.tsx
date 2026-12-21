@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from '@/components/app-layout';
 import { DailyShiftRoute } from './DailyShiftRoute';
+import { ConfigurationRoute } from './ConfigurationRoute';
 import { HomeRoute } from './HomeRoute';
 import { LoginRoute } from './LoginRoute';
 import { RequireAuth } from './require-auth';
@@ -32,6 +33,16 @@ export function AppRouter(): JSX.Element {
               }
             >
               <Route path={ROUTES.shiftRoster} element={<ShiftRosterRoute />} />
+            </Route>
+            <Route
+              element={
+                <RequirePermission module="configuration" action="view" />
+              }
+            >
+              <Route
+                path={ROUTES.configuration}
+                element={<ConfigurationRoute />}
+              />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to={ROUTES.home} replace />} />
