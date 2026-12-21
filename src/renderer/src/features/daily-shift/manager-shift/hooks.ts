@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { useAuthStore } from '@/features/auth/auth-store';
+import { buildShiftApprovalWrite } from '@/features/shift/api';
 import { saveDayRecords } from '@/features/shift/local';
 import { localDateString } from '@/lib/date';
 import type { UseFinishShift } from '@/features/shift/types';
@@ -34,7 +35,7 @@ export function useFinishManagerShift(onExit: () => void): UseFinishShift {
       setError('You are signed out. Sign in again to save.');
       return;
     }
-    const { scratchTickets, lottoReports, lottoReconciliation } =
+    const { scratchTickets, lottoReports, lottoReconciliation, selectedSlot } =
       useManagerShiftStore.getState();
     if (!scratchTickets || !lottoReports || !lottoReconciliation) {
       setError(
@@ -71,6 +72,10 @@ export function useFinishManagerShift(onExit: () => void): UseFinishShift {
             ...buildLottoReconciliationRequest(ids, lottoReconciliation),
           },
         },
+        // The shift reviewed in step 1 is approved along with the reports.
+        ...(selectedSlot
+          ? [buildShiftApprovalWrite(selectedSlot, dbUserId)]
+          : []),
       ]);
       useManagerShiftStore.getState().reset();
     } catch (error_) {

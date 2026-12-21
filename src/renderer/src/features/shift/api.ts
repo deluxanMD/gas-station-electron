@@ -1,14 +1,16 @@
 import { apiRequest, OfflineError } from '@/lib/api';
 import { cachedRead } from '@/lib/cached-read';
 import { localDayRange, localDateString } from '@/lib/date';
-import type { LocalConsolidation } from '@/lib/ipc';
+import type { LocalConsolidation, ShiftWriteInput } from '@/lib/ipc';
 import { useStaleStore } from '@/lib/stale-store';
 import type { UserRole } from '@/features/auth/constants';
 import type {
   ConsolidatedShifts,
   ReviewShift,
   ServerShift,
+  ShiftApproval,
   ShiftWithUser,
+  SlotRef,
 } from './types';
 
 // The server's consolidation, whose shift ids are numbers.
@@ -189,4 +191,36 @@ export async function fetchConsolidatedShifts(
       local: new Map(onDevice.map((s) => [s.clientId as string, s.key])),
     },
   );
+}
+
+// The slots approved between two business dates (YYYY-MM-DD, inclusive).
+export async function fetchShiftApprovals(
+  from: string,
+  to: string,
+): Promise<ShiftApproval[]> {
+  const query = `from=${from}&to=${to}`;
+  return cachedRead(`shift-approvals:${query}`, async () => {
+    const body = await apiRequest<ShiftResponse<ShiftApproval[]>>(
+      `shift-approvals?${query}`,
+      undefined,
+      'Unable to load the shift status.',
+    );
+    return body.data;
+  });
+}
+
+// The write that marks the slot approved once the day's records are saved; the sync engine sends it with them.
+export function buildShiftApprovalWrite(
+  slot: SlotRef,
+  userId: number,
+): ShiftWriteInput {
+  return {
+    entity: 'shift-approval',
+    path: 'shift-approvals',
+    payload: {
+      businessDate: slot.businessDate,
+      slotNumber: slot.slotNumber,
+      userId,
+    },
+  };
 }

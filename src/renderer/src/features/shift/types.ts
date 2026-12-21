@@ -109,3 +109,17 @@ export interface DayRecordIds {
   // YYYY-MM-DD in the device's local time.
   businessDate: string;
 }
+
+// One slot of a business day: the shift that the day's tills worked together.
+export interface SlotRef {
+  // YYYY-MM-DD.
+  businessDate: string;
+  slotNumber: number;
+}
+
+// A slot a supervisor or manager has finished reviewing.
+export interface ShiftApproval extends SlotRef {
+  approvedBy: string;
+  approverRole: string | null;
+  approvedAt: string;
+}

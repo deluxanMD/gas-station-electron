@@ -20,6 +20,7 @@ async function openLottoStep(
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u3', role: 'MANAGER' })}.sig`;
   useAuthStore.getState().signIn(token, 3);
   await render(<DailyShiftScreen onExit={() => {}} />);
+  await page.getByRole('radio', { name: /Shift 1/ }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByLabelText('Shift #').fill('1');
@@ -159,7 +160,11 @@ describe('Lotto Reports window (real browser)', () => {
     expect(columns?.dayEnd.onlineNetSales).toBe(100_050);
     // Posted together with the other reports by "Post and Close".
     expect(
-      fetchMock.mock.calls.some(([, init]) => init?.method === 'POST'),
+      fetchMock.mock.calls.some(
+        ([url, init]) =>
+          init?.method === 'POST' &&
+          !String(url).endsWith('/shifts/consolidated'),
+      ),
     ).toBe(false);
   });
 });

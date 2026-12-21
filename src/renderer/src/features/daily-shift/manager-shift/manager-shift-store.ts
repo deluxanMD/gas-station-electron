@@ -8,6 +8,7 @@ export const MANAGER_DRAFT_NAME = 'draft-manager-shift';
 // The entered figures are kept as a draft for the shift (see drafts.ts). The reviewed cashier shifts are not: they
 // come from the server and are read again.
 const INITIAL_STATE = {
+  selectedSlot: null,
   selectedShiftIds: [],
   consolidated: null,
   scratchTickets: null,
@@ -19,6 +20,8 @@ export const useManagerShiftStore = create<ManagerShiftState>()(
   persist(
     (set) => ({
       reset: () => set(INITIAL_STATE),
+      selectedSlot: null,
+      setSelectedSlot: (selectedSlot) => set({ selectedSlot }),
       selectedShiftIds: [],
       setSelectedShiftIds: (selectedShiftIds) => set({ selectedShiftIds }),
       consolidated: null,

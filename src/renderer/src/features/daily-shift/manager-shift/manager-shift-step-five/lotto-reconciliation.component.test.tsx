@@ -26,6 +26,7 @@ async function openReconciliationStep(
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u3', role: 'MANAGER' })}.sig`;
   useAuthStore.getState().signIn(token, 3);
   await render(<DailyShiftScreen onExit={onExit} />);
+  await page.getByRole('radio', { name: /Shift 1/ }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
 
@@ -188,6 +189,7 @@ describe('Lotto Reconciliation window (real browser)', () => {
       'scratch-tickets',
       'lotto-reports',
       'lotto-reconciliations',
+      'shift-approvals',
     ]);
     const scratch = savedBody('scratch-tickets') as {
       userId: number;

@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { ConsolidatedShifts } from '@/features/shift/types';
+import type { ConsolidatedShifts, SlotRef } from '@/features/shift/types';
 
 export interface SupervisorShiftProps {
   // Leaves the flow, e.g. back to the home screen.
@@ -58,6 +58,9 @@ export interface FuelDipsData {
 }
 
 export interface SupervisorShiftState {
+  // The shift (slot of the day) being reviewed, which the whole flow is for, and the shifts of its tills.
+  selectedSlot: SlotRef | null;
+  setSelectedSlot: (slot: SlotRef | null) => void;
   selectedShiftIds: string[];
   setSelectedShiftIds: (ids: string[]) => void;
   consolidated: ConsolidatedShifts | null;

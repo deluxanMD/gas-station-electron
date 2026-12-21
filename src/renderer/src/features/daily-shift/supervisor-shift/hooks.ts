@@ -33,7 +33,8 @@ export function useFinishSupervisorShift(
       setError('You are signed out. Sign in again to save.');
       return;
     }
-    const { fuelDelivery, fuelDips } = useSupervisorShiftStore.getState();
+    const { fuelDelivery, fuelDips, selectedSlot } =
+      useSupervisorShiftStore.getState();
     if (!fuelDips) {
       setError('Enter the fuel dips before finishing.');
       return;
@@ -46,6 +47,7 @@ export function useFinishSupervisorShift(
         buildSupervisorWrites(
           { businessDate: localDateString(new Date()), userId: dbUserId },
           { fuelDelivery, fuelDips },
+          selectedSlot,
         ),
       );
     } catch (error_) {
