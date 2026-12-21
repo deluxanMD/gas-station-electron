@@ -33,6 +33,18 @@ async function openLottoStep(
   return fetchMock;
 }
 
+// Next never checks a step; the last step's Post and Close does, and lists the steps to fix.
+async function postAndOpenLottoProblems(): Promise<void> {
+  await page.getByRole('button', { name: 'Next' }).click();
+  await expect.element(page.getByText('Step 5 of 5')).toBeVisible();
+  await page.getByRole('button', { name: 'Post and Close' }).click();
+  await expect
+    .element(page.getByText('Fix these before saving and closing:'))
+    .toBeVisible();
+  await page.getByRole('button', { name: 'Lotto Reports' }).click();
+  await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
+}
+
 describe('Lotto Reports window (real browser)', () => {
   afterEach(() => {
     vi.unstubAllGlobals();
@@ -47,9 +59,6 @@ describe('Lotto Reports window (real browser)', () => {
     await page.getByRole('button', { name: 'Next' }).click();
 
     await expect.element(page.getByText('Step 5 of 5')).toBeVisible();
-    expect(useManagerShiftStore.getState().lottoReports?.netTerminalCents).toBe(
-      0,
-    );
   });
 
   it('saves a time of report for each slip column', async () => {
@@ -62,20 +71,21 @@ describe('Lotto Reports window (real browser)', () => {
     await page.getByRole('button', { name: 'Next' }).click();
 
     await expect.element(page.getByText('Step 5 of 5')).toBeVisible();
-    expect(useManagerShiftStore.getState().lottoReports?.reportTimes).toEqual({
+    expect(
+      useManagerShiftStore.getState().drafts.lottoReports?.reportTimes,
+    ).toEqual({
       yesterday: '06:30',
       fullDay: '07:45',
       dayEnd: '23:15',
     });
   });
 
-  it('rejects a malformed amount', async () => {
+  it('flags a malformed amount only when posting', async () => {
     await openLottoStep();
     await page.getByLabelText('Sports Proline - Day end').fill('12.345');
-    await page.getByRole('button', { name: 'Next' }).click();
 
+    await postAndOpenLottoProblems();
     await expect.element(page.getByText(/Enter an amount like/)).toBeVisible();
-    await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
   });
 
   it('calculates the subtotals and the Net Terminal', async () => {
@@ -106,9 +116,6 @@ describe('Lotto Reports window (real browser)', () => {
 
     await page.getByRole('button', { name: 'Next' }).click();
     await expect.element(page.getByText('Step 5 of 5')).toBeVisible();
-    expect(useManagerShiftStore.getState().lottoReports?.netTerminalCents).toBe(
-      103_000,
-    );
   });
 
   it('shows the previous day figures from the API and nets against them', async () => {
@@ -129,23 +136,25 @@ describe('Lotto Reports window (real browser)', () => {
       .toHaveTextContent('500.00');
   });
 
-  it('blocks Next until the previous day figures load, and retries', async () => {
+  it('cannot be posted until the previous day figures load; Retry loads them', async () => {
     await openLottoStep({
       lottoLatest: Response.json({ message: 'Database down' }, { status: 500 }),
     });
     await expect.element(page.getByText('Database down')).toBeVisible();
 
-    await page.getByRole('button', { name: 'Next' }).click();
-    await expect.element(page.getByText(/could not be loaded/)).toBeVisible();
-    await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
+    await postAndOpenLottoProblems();
+    await expect
+      .element(page.getByText(/previous day's figures have not loaded/))
+      .toBeVisible();
 
     stubManagerShiftApi();
     await page.getByRole('button', { name: 'Retry' }).click();
     await expect
       .element(page.getByText('Database down'))
       .not.toBeInTheDocument();
-    await page.getByRole('button', { name: 'Next' }).click();
-    await expect.element(page.getByText('Step 5 of 5')).toBeVisible();
+    await expect
+      .poll(() => useManagerShiftStore.getState().lottoPreviousDay)
+      .not.toBeNull();
   });
 
   it('keeps the values and posts nothing on Next', async () => {
@@ -156,8 +165,8 @@ describe('Lotto Reports window (real browser)', () => {
     await page.getByRole('button', { name: 'Next' }).click();
     await expect.element(page.getByText('Step 5 of 5')).toBeVisible();
 
-    const columns = useManagerShiftStore.getState().lottoReports?.columns;
-    expect(columns?.dayEnd.onlineNetSales).toBe(100_050);
+    const rows = useManagerShiftStore.getState().drafts.lottoReports?.rows;
+    expect(rows?.onlineNetSales.dayEnd).toBe('1000.50');
     // Posted together with the other reports by "Post and Close".
     expect(
       fetchMock.mock.calls.some(

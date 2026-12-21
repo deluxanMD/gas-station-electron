@@ -8,6 +8,13 @@ export const MANAGER_DRAFT_NAME = 'draft-manager-shift';
 // The entered figures are kept as a draft for the shift (see drafts.ts). The reviewed cashier shifts are not: they
 // come from the server and are read again.
 const INITIAL_STATE = {
+  drafts: {
+    scratchTickets: null,
+    lottoReports: null,
+    lottoReconciliation: null,
+  },
+  showErrors: false,
+  lottoPreviousDay: null,
   selectedSlot: null,
   selectedShiftIds: [],
   consolidated: null,
@@ -20,6 +27,13 @@ export const useManagerShiftStore = create<ManagerShiftState>()(
   persist(
     (set) => ({
       reset: () => set(INITIAL_STATE),
+      drafts: INITIAL_STATE.drafts,
+      setDraft: (key, values) =>
+        set((s) => ({ drafts: { ...s.drafts, [key]: values } })),
+      showErrors: false,
+      setShowErrors: (showErrors) => set({ showErrors }),
+      lottoPreviousDay: null,
+      setLottoPreviousDay: (lottoPreviousDay) => set({ lottoPreviousDay }),
       selectedSlot: null,
       setSelectedSlot: (selectedSlot) => set({ selectedSlot }),
       selectedShiftIds: [],
@@ -38,7 +52,15 @@ export const useManagerShiftStore = create<ManagerShiftState>()(
       name: MANAGER_DRAFT_NAME,
       storage: createJSONStorage(() => draftStorage),
       skipHydration: true,
-      partialize: ({ scratchTickets, lottoReports, lottoReconciliation }) => ({
+      partialize: ({
+        drafts,
+        lottoPreviousDay,
+        scratchTickets,
+        lottoReports,
+        lottoReconciliation,
+      }) => ({
+        drafts,
+        lottoPreviousDay,
         scratchTickets,
         lottoReports,
         lottoReconciliation,

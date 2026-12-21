@@ -13,7 +13,7 @@ function encodePart(value: object): string {
 
 async function openDeliveryStep(): Promise<ReturnType<typeof vi.fn>> {
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u2', role: 'SUPERVISOR' })}.sig`;
-  useAuthStore.getState().signIn(token);
+  useAuthStore.getState().signIn(token, 7);
   const fetchMock = stubShiftApi();
   seedOpenShift();
   await render(<DailyShiftScreen onExit={() => {}} />);
@@ -39,6 +39,8 @@ describe('Fuel Delivery window (real browser)', () => {
     useAuthStore.getState().signOut();
     useSupervisorShiftStore.setState({
       selectedShiftIds: [],
+      drafts: { fuelDelivery: null, fuelDips: null },
+      showErrors: false,
       fuelDelivery: null,
     });
     localStorage.clear();
@@ -63,29 +65,38 @@ describe('Fuel Delivery window (real browser)', () => {
       .not.toBeInTheDocument();
   });
 
-  it('asks to recheck when the total is not the sum of the grades', async () => {
+  it('does not check anything on Next; the finish lists the delivery to fix', async () => {
     await openDeliveryStep();
+    // The total is not the sum of the grades, which only the final check holds against the supervisor.
     await fillDelivery('10000');
     await page.getByRole('button', { name: 'Next' }).click();
-
-    await expect.element(page.getByText(/Please recheck/)).toBeVisible();
-    await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
+    await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
     expect(useSupervisorShiftStore.getState().fuelDelivery).toBeNull();
+
+    await page.getByRole('button', { name: 'Next' }).click();
+    await page.getByRole('button', { name: 'Finish' }).click();
+    await expect
+      .element(page.getByText('Fix these before saving and closing:'))
+      .toBeVisible();
+    await page.getByRole('button', { name: 'Fuel Delivery' }).click();
+
+    await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
+    await expect.element(page.getByText(/Please recheck/)).toBeVisible();
   });
 
-  it('keeps the delivery for the final save; Next only moves on', async () => {
+  it('keeps what is typed for the final check; Next only moves on', async () => {
     const fetchMock = await openDeliveryStep();
     await fillDelivery('10000.50');
     await page.getByRole('button', { name: 'Next' }).click();
 
     await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
-    expect(useSupervisorShiftStore.getState().fuelDelivery).toEqual({
+    expect(useSupervisorShiftStore.getState().drafts.fuelDelivery).toEqual({
       date: '2026-11-08',
       bolNumber: 'BOL-1001',
-      regCentiLitres: 500_000,
-      premCentiLitres: 200_050,
-      dieselCentiLitres: 300_000,
-      totalCentiLitres: 1_000_050,
+      reg: '5000',
+      prem: '2000.50',
+      diesel: '3000',
+      total: '10000.50',
     });
     expect(
       fetchMock.mock.calls.some(([url]) =>

@@ -1,8 +1,9 @@
 import { zodResolver } from '@hookform/resolvers/zod';
+import type { FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
+import { useFormDraft } from '@/features/daily-shift/use-form-draft';
 import { useSupervisorShiftStore } from '@/features/daily-shift/supervisor-shift/supervisor-shift-store';
-import { formatCentsAsAmount, parseAmountToCents } from '@/lib/money';
-import { DIP_PRODUCTS, EMPTY_FUEL_DIPS } from './constants';
+import { EMPTY_FUEL_DIPS } from './constants';
 import { fuelDipsSchema } from './schema';
 import type {
   FuelDipsValues,
@@ -13,37 +14,23 @@ import type {
 export function useFuelDipsForm({
   onNext,
 }: UseFuelDipsFormOptions): UseFuelDipsFormReturn {
-  const saved = useSupervisorShiftStore((s) => s.fuelDips);
-  const setFuelDips = useSupervisorShiftStore((s) => s.setFuelDips);
-
-  const defaultValues: FuelDipsValues = saved
-    ? {
-        date: saved.date,
-        time: saved.time,
-        products: saved.products.map((product) => ({
-          tcVolume: formatCentsAsAmount(product.tcVolumeCentiLitres),
-          ullage90: formatCentsAsAmount(product.ullage90CentiLitres),
-        })),
-      }
-    : EMPTY_FUEL_DIPS;
+  const defaultValues: FuelDipsValues =
+    useSupervisorShiftStore.getState().drafts.fuelDips ?? EMPTY_FUEL_DIPS;
+  const setDraft = useSupervisorShiftStore((s) => s.setDraft);
+  const showErrors = useSupervisorShiftStore((s) => s.showErrors);
 
   const form = useForm<FuelDipsValues>({
     resolver: zodResolver(fuelDipsSchema),
     defaultValues,
   });
 
-  const handleSubmit = form.handleSubmit((values) => {
-    setFuelDips({
-      date: values.date,
-      time: values.time,
-      products: values.products.map((product, index) => ({
-        product: DIP_PRODUCTS[index],
-        tcVolumeCentiLitres: parseAmountToCents(product.tcVolume),
-        ullage90CentiLitres: parseAmountToCents(product.ullage90),
-      })),
-    });
+  useFormDraft(form, (values) => setDraft('fuelDips', values), showErrors);
+
+  // Nothing is checked here: the dips are checked when the day is finished.
+  const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
+    event.preventDefault();
     onNext();
-  });
+  };
 
   return { form, handleSubmit };
 }

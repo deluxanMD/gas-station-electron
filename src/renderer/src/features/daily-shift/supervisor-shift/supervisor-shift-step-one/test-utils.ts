@@ -77,13 +77,16 @@ interface ShiftApiStub {
   shifts?: Response;
   consolidated?: Response;
   approvals?: Response;
+  // GET /fuel-variance, the dip variance report's figures.
+  fuelVariance?: Response;
 }
 
-// Answers the shift list, the approvals and the consolidated call; saving goes to the device, so anything else fails the test.
+// Answers the shift list, the approvals, the consolidated call and the dip variance figures; saving goes to the device, so anything else fails the test.
 export function stubShiftApi({
   shifts = Response.json({ data: TODAY_SHIFTS }),
   consolidated = Response.json({ data: CONSOLIDATED }),
   approvals = Response.json({ data: [] }),
+  fuelVariance = Response.json({ data: [] }),
 }: ShiftApiStub = {}): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn((url: string) => {
     if (url.endsWith('/shifts/consolidated')) {
@@ -91,6 +94,9 @@ export function stubShiftApi({
     }
     if (url.includes('/shift-approvals')) {
       return Promise.resolve(approvals.clone());
+    }
+    if (url.includes('/fuel-variance')) {
+      return Promise.resolve(fuelVariance.clone());
     }
     return /\/shifts\?role=CASHIER$/.test(url)
       ? Promise.resolve(shifts.clone())

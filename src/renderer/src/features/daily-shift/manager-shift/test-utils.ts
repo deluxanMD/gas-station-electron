@@ -9,6 +9,8 @@ export interface ManagerShiftApiStub {
   scratchLatest?: Response;
   // GET /lotto-reports/latest; a null slip means none saved yet.
   lottoLatest?: Response;
+  // GET /fuel-variance, the dip variance report's figures.
+  fuelVariance?: Response;
 }
 
 // Answers what the manager flow calls: today's shifts, their values and approvals (step 1), the scratch
@@ -16,6 +18,7 @@ export interface ManagerShiftApiStub {
 export function stubManagerShiftApi({
   scratchLatest = Response.json({ data: null }),
   lottoLatest = Response.json({ data: null }),
+  fuelVariance = Response.json({ data: [] }),
 }: ManagerShiftApiStub = {}): ReturnType<typeof vi.fn> {
   const fetchMock = vi.fn((url: string) => {
     if (url.endsWith('/scratch-tickets/latest')) {
@@ -23,6 +26,9 @@ export function stubManagerShiftApi({
     }
     if (url.endsWith('/lotto-reports/latest')) {
       return Promise.resolve(lottoLatest.clone());
+    }
+    if (url.includes('/fuel-variance')) {
+      return Promise.resolve(fuelVariance.clone());
     }
     if (url.endsWith('/shifts/consolidated')) {
       return Promise.resolve(Response.json({ data: CONSOLIDATED }));

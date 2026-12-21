@@ -1,14 +1,18 @@
 import type { JSX } from 'react';
 import { Button } from '@/components/ui/button';
-import type { StepProblem } from './validate';
+interface SaveProblem {
+  id: string;
+  title: string;
+  message?: string;
+}
 
 interface SaveProblemsProps {
-  problems: StepProblem[];
+  problems: SaveProblem[];
   saveError: string | null;
   onGoTo?: (stepId: string) => void;
 }
 
-// What Save and Close found wrong, step by step, each one a way to open that step.
+// What Save and Close (or Finish) found wrong, step by step, each one a way to open that step.
 export function SaveProblems({
   problems,
   saveError,

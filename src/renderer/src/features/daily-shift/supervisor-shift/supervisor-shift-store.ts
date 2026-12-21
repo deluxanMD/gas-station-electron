@@ -10,6 +10,11 @@ export const SUPERVISOR_DRAFT_NAME = 'draft-supervisor-shift';
 export const useSupervisorShiftStore = create<SupervisorShiftState>()(
   persist(
     (set) => ({
+      drafts: { fuelDelivery: null, fuelDips: null },
+      setDraft: (key, values) =>
+        set((s) => ({ drafts: { ...s.drafts, [key]: values } })),
+      showErrors: false,
+      setShowErrors: (showErrors) => set({ showErrors }),
       selectedSlot: null,
       setSelectedSlot: (selectedSlot) => set({ selectedSlot }),
       selectedShiftIds: [],
@@ -25,7 +30,8 @@ export const useSupervisorShiftStore = create<SupervisorShiftState>()(
       name: SUPERVISOR_DRAFT_NAME,
       storage: createJSONStorage(() => draftStorage),
       skipHydration: true,
-      partialize: ({ fuelDelivery, fuelDips }) => ({
+      partialize: ({ drafts, fuelDelivery, fuelDips }) => ({
+        drafts,
         fuelDelivery,
         fuelDips,
       }),

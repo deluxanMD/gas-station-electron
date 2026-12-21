@@ -1,3 +1,4 @@
+import type { FormEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
 import type { LossAttribution } from '@/features/daily-shift/manager-shift/types';
@@ -73,9 +74,7 @@ export interface UseLottoReconciliationFormOptions {
 
 export interface UseLottoReconciliationFormReturn {
   form: UseFormReturn<LottoReconciliationValues>;
-  handleSubmit: ReturnType<
-    UseFormReturn<LottoReconciliationValues>['handleSubmit']
-  >;
+  handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
   figures: LottoReconciliationFigures;
   // Over/short exists but is not attributed yet.
   needsAttribution: boolean;

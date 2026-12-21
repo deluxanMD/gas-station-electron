@@ -1,3 +1,4 @@
+import type { FormEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
 import type {
@@ -76,11 +77,10 @@ export interface UseLottoReportsFormOptions {
 
 export interface UseLottoReportsFormReturn {
   form: UseFormReturn<LottoReportsValues>;
-  handleSubmit: ReturnType<UseFormReturn<LottoReportsValues>['handleSubmit']>;
+  handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
   calculated: Record<LottoColumn, LottoCalculated>;
   previousDay: LottoCalculated;
   net: LottoCalculated;
   previousDayStatus: PreviousDayStatus;
   retryPreviousDay: () => void;
-  previousDayError: string | null;
 }

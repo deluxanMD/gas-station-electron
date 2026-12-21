@@ -1,5 +1,8 @@
 import type { ComponentType } from 'react';
 import type { ConsolidatedShifts, SlotRef } from '@/features/shift/types';
+import type { LottoReconciliationValues } from './manager-shift-step-five/types';
+import type { LottoReportsValues } from './manager-shift-step-four/types';
+import type { ScratchTicketsValues } from './manager-shift-step-three/types';
 
 export interface ManagerShiftProps {
   // Leaves the flow, e.g. back to the home screen.
@@ -87,7 +90,45 @@ export interface LottoReconciliationData {
   totalCents: number;
 }
 
+export type ManagerStepId =
+  'instant-scratch-tickets' | 'lotto-reports' | 'lotto-reconciliation';
+
+export interface ManagerStepProblem {
+  id: ManagerStepId;
+  title: string;
+  // Set when the step's own fields are fine but something else is missing.
+  message?: string;
+}
+
+// What each form holds as typed, unchecked until the day is posted.
+export interface ManagerDrafts {
+  scratchTickets: ScratchTicketsValues | null;
+  lottoReports: LottoReportsValues | null;
+  lottoReconciliation: LottoReconciliationValues | null;
+}
+
+export type ManagerCheck =
+  | {
+      ok: true;
+      scratchTickets: ScratchTicketsData;
+      lottoReports: LottoReportsData;
+      lottoReconciliation: LottoReconciliationData;
+    }
+  // Every step that needs fixing, in step order.
+  | { ok: false; problems: ManagerStepProblem[] };
+
 export interface ManagerShiftState {
+  drafts: ManagerDrafts;
+  setDraft: <K extends keyof ManagerDrafts>(
+    key: K,
+    values: ManagerDrafts[K],
+  ) => void;
+  // Set once the final check has found something to fix, so each step shows what is wrong in it.
+  showErrors: boolean;
+  setShowErrors: (showErrors: boolean) => void;
+  // The previous day's day-end slip, loaded by the Lotto Reports step; the reports are netted against it.
+  lottoPreviousDay: Record<LottoInputRow, number> | null;
+  setLottoPreviousDay: (amounts: Record<LottoInputRow, number>) => void;
   // Clears everything once a shift is posted, so the next one starts fresh.
   reset: () => void;
   // The shift (slot of the day) being reviewed, which the whole flow is for, and the shifts of its tills.
@@ -111,4 +152,5 @@ export interface UseStepper {
   isLast: boolean;
   next: () => void;
   back: () => void;
+  goTo: (index: number) => void;
 }

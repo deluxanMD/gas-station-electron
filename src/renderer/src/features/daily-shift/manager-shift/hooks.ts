@@ -8,7 +8,8 @@ import { buildLottoReconciliationRequest } from './manager-shift-step-five/api';
 import { buildLottoReportRequest } from './manager-shift-step-four/api';
 import { buildScratchTicketsRequest } from './manager-shift-step-three/api';
 import { useManagerShiftStore } from './manager-shift-store';
-import type { UseStepper } from './types';
+import { checkManagerDay } from './validate';
+import type { ManagerStepProblem, UseStepper } from './types';
 
 export function useStepper(stepCount: number): UseStepper {
   const [stepIndex, setStepIndex] = useState(0);
@@ -19,14 +20,18 @@ export function useStepper(stepCount: number): UseStepper {
     isLast: stepIndex === stepCount - 1,
     next: () => setStepIndex((i) => Math.min(i + 1, stepCount - 1)),
     back: () => setStepIndex((i) => Math.max(i - 1, 0)),
+    goTo: (index) => setStepIndex(Math.min(Math.max(index, 0), stepCount - 1)),
   };
 }
 
 // Saves the three reports under today's business date on this device; the sync engine sends them when the server can
 // be reached. The manager has no shift to open or close.
-export function useFinishManagerShift(onExit: () => void): UseFinishShift {
+export function useFinishManagerShift(
+  onExit: () => void,
+): UseFinishShift & { problems: ManagerStepProblem[] } {
   const dbUserId = useAuthStore((s) => s.dbUserId);
   const [closing, setClosing] = useState(false);
+  const [problems, setProblems] = useState<ManagerStepProblem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const finish = async (): Promise<void> => {
@@ -35,14 +40,18 @@ export function useFinishManagerShift(onExit: () => void): UseFinishShift {
       setError('You are signed out. Sign in again to save.');
       return;
     }
-    const { scratchTickets, lottoReports, lottoReconciliation, selectedSlot } =
-      useManagerShiftStore.getState();
-    if (!scratchTickets || !lottoReports || !lottoReconciliation) {
-      setError(
-        'Complete the scratch tickets, lotto reports and reconciliation before posting.',
-      );
-      return;
-    }
+    const store = useManagerShiftStore.getState();
+    // Nothing was checked while moving through the steps: everything is checked together here.
+    const result = checkManagerDay(store.drafts, store.lottoPreviousDay);
+    setProblems(result.ok ? [] : result.problems);
+    // Each step shows what is wrong in it once it is opened.
+    store.setShowErrors(!result.ok);
+    if (!result.ok) return;
+    const { scratchTickets, lottoReports, lottoReconciliation } = result;
+    const { selectedSlot } = store;
+    store.setScratchTickets(scratchTickets);
+    store.setLottoReports(lottoReports);
+    store.setLottoReconciliation(lottoReconciliation);
     setClosing(true);
     setError(null);
     const businessDate = localDateString(new Date());
@@ -88,5 +97,5 @@ export function useFinishManagerShift(onExit: () => void): UseFinishShift {
     onExit();
   };
 
-  return { finish: () => void finish(), closing, error };
+  return { finish: () => void finish(), closing, problems, error };
 }

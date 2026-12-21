@@ -35,7 +35,7 @@ export const LOTTO_COLUMNS: readonly LottoColumnConfig[] = [
 ];
 
 // Rows in sketch order. `input` rows are typed from the slips; `subtotal` rows
-// are calculated (see calculateColumn in hooks.ts).
+// are calculated (see calculateColumn in calculate.ts).
 export const LOTTO_SECTIONS: readonly LottoSection[] = [
   {
     title: 'On-Line Products',
