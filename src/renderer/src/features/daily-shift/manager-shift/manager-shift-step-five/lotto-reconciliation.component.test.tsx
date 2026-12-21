@@ -109,10 +109,10 @@ describe('Lotto Reconciliation window (real browser)', () => {
     await page.getByLabelText('Bull-Payouts').fill('100');
     await page.getByLabelText('Bull-LottoWinner').fill('50');
 
-    // Lotto Net 860-800 = 60; Redem Net 320-150 = 170; Activations Net 0.
+    // Lotto Net 800-860 = -60; Redem Net 320-150 = 170; Activations Net 0.
     await expect
       .element(page.getByTestId('summary-lottoNet'))
-      .toHaveTextContent('60.00');
+      .toHaveTextContent('-60.00');
     await expect
       .element(page.getByTestId('summary-redemNet'))
       .toHaveTextContent('170.00');
@@ -121,9 +121,9 @@ describe('Lotto Reconciliation window (real browser)', () => {
       .toHaveTextContent('0.00');
     await expect
       .element(page.getByTestId('summary-total'))
-      .toHaveTextContent('230.00');
+      .toHaveTextContent('110.00');
 
-    await page.getByLabelText('Cash Net').fill('-230');
+    await page.getByLabelText('Cash Net').fill('-110');
     await expect
       .element(page.getByTestId('summary-total'))
       .toHaveTextContent('0.00');
@@ -137,7 +137,7 @@ describe('Lotto Reconciliation window (real browser)', () => {
       bullock: 80_000,
       bullPayouts: 10_000,
       bullLottoWinner: 5000,
-      cashNet: -23_000,
+      cashNet: -11_000,
       attribution: null,
       total: 0,
     });
@@ -175,7 +175,7 @@ describe('Lotto Reconciliation window (real browser)', () => {
     await page.getByLabelText('Bullock').fill('800');
     await page.getByLabelText('Bull-Payouts').fill('100');
     await page.getByLabelText('Bull-LottoWinner').fill('50');
-    await page.getByLabelText('Cash Net').fill('-230');
+    await page.getByLabelText('Cash Net').fill('-110');
     await page.getByRole('combobox').selectOptions('previous-day');
 
     // Nothing has been saved while walking the steps.
@@ -224,10 +224,10 @@ describe('Lotto Reconciliation window (real browser)', () => {
       bullock: 80_000,
       bullPayouts: 10_000,
       bullLottoWinner: 5000,
-      lottoNet: 6000,
+      lottoNet: -6000,
       redeemNet: 17_000,
       activationsNet: 0,
-      cashNet: -23_000,
+      cashNet: -11_000,
       total: 0,
       attribution: 'PREVIOUS_DAY',
     });

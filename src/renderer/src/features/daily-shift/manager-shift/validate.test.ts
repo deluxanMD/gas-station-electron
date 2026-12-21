@@ -53,7 +53,8 @@ describe('checkManagerDay', () => {
     expect(result).toMatchObject({
       ok: true,
       scratchTickets: { totalAmountCents: cents },
-      lottoReconciliation: { lottoNetCents: cents },
+      // Lotto Net is Bullock (0) less the total sold.
+      lottoReconciliation: { lottoNetCents: -cents },
     });
   });
 });
