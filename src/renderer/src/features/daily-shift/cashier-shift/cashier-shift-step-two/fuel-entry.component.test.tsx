@@ -11,19 +11,17 @@ function encodePart(value: object): string {
   return btoa(JSON.stringify(value));
 }
 
+// Fuel is the last step: the cashier reaches it with nothing entered in the others, and none of them stops them.
 async function openFuelStep(): Promise<void> {
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u1', role: 'CASHIER' })}.sig`;
   useAuthStore.getState().signIn(token, 4);
   seedOpenShift();
   await render(<DailyShiftScreen onExit={() => {}} />);
 
-  await page.getByLabelText('Credit Totals - Terminal').fill('1');
-  await page.getByLabelText('Credit Totals - Host').fill('1');
-  await page.getByLabelText('Debit - Terminal').fill('1');
-  await page.getByLabelText('Fleet').fill('1');
-  await page.getByLabelText('SV Redemption').fill('1');
-  await page.getByRole('button', { name: 'Next' }).click();
-  await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
+  for (let step = 1; step < 4; step += 1) {
+    await page.getByRole('button', { name: 'Next' }).click();
+  }
+  await expect.element(page.getByText('Step 4 of 4')).toBeVisible();
 }
 
 // Five grades of 100.00 L each (volume sum 500.00) and 150.25 each (total sum 751.25).
@@ -38,61 +36,49 @@ describe('Fuel window (real browser)', () => {
   afterEach(() => {
     resetShiftStore();
     useAuthStore.getState().signOut();
-    useCashierShiftStore.setState({
-      creditTotals: null,
-      fuel: null,
-      dailySummary: null,
-      cashClose: null,
-    });
+    useCashierShiftStore.getState().resetShift();
     localStorage.clear();
   });
 
-  it('asks to recheck when Total Volume is not the sum of the grades', async () => {
+  it('shows nothing wrong while the totals are being typed', async () => {
     await openFuelStep();
     await fillGrades();
     await page.getByLabelText('Total volume').fill('499.99');
-    await page.getByLabelText('Total sales').fill('751.25');
-    await page.getByRole('button', { name: 'Next' }).click();
-
-    await expect.element(page.getByText(/Please recheck/)).toBeVisible();
-    await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
-  });
-
-  it('asks to recheck when Total Sales is not the sum of the grades', async () => {
-    await openFuelStep();
-    await fillGrades();
-    await page.getByLabelText('Total volume').fill('500');
     await page.getByLabelText('Total sales').fill('751.24');
-    await page.getByRole('button', { name: 'Next' }).click();
 
-    await expect.element(page.getByText(/Please recheck/)).toBeVisible();
-    await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
+    expect(page.getByText(/Please recheck/).elements()).toHaveLength(0);
+    expect(page.getByText('Required').elements()).toHaveLength(0);
   });
 
-  it('requires every grade volume and total', async () => {
+  it('asks to recheck at Save and Close when the totals are not the sum of the grades', async () => {
     await openFuelStep();
-    await page.getByRole('button', { name: 'Next' }).click();
+    await fillGrades();
+    await page.getByLabelText('Total volume').fill('499.99');
+    await page.getByLabelText('Total sales').fill('751.24');
+    await page.getByRole('button', { name: 'Save and Close' }).click();
 
-    await expect.element(page.getByText('Required').first()).toBeVisible();
-    expect(useCashierShiftStore.getState().fuel).toBeNull();
+    await expect
+      .element(page.getByText('Fix these before saving and closing:'))
+      .toBeVisible();
+    await expect
+      .element(page.getByText(/Please recheck/).first())
+      .toBeVisible();
   });
 
-  it('saves the fuel entries and moves on', async () => {
+  it('keeps the fuel entries as typed when going back and forward', async () => {
     await openFuelStep();
     await fillGrades();
     await page.getByLabelText('Total volume').fill('500');
     await page.getByLabelText('Total sales').fill('751.25');
-    await page.getByRole('button', { name: 'Next' }).click();
-
+    await page.getByRole('button', { name: 'Back' }).click();
     await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
-    expect(useCashierShiftStore.getState().fuel).toEqual({
-      grades: FUEL_GRADES.map((grade) => ({
-        grade,
-        volumeCentiLitres: 10_000,
-        totalCents: 15_025,
-      })),
-      totalVolumeCentiLitres: 50_000,
-      totalSalesCents: 75_125,
-    });
+
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect
+      .element(page.getByLabelText('REG-87 volume'))
+      .toHaveValue('100');
+    await expect
+      .element(page.getByLabelText('Total sales'))
+      .toHaveValue('751.25');
   });
 });

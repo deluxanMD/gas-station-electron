@@ -49,6 +49,16 @@ export function CashClose({ formId, onNext }: CashCloseProps): JSX.Element {
         </div>
 
         <div className="overflow-hidden rounded-md border border-border">
+          <div className="grid grid-cols-[2fr_1.5fr_1fr] bg-muted/50 font-medium">
+            <span className="px-4 py-3">Total Payouts</span>
+            <span />
+            <span className="px-4 py-3" data-testid="total-payouts">
+              {formatCentsAsAmount(totalPayoutsCents)}
+            </span>
+          </div>
+        </div>
+
+        <div className="overflow-hidden rounded-md border border-border">
           <div className="grid grid-cols-[2fr_1.5fr_1fr] bg-muted text-base font-medium">
             <span className="px-4 py-3">Payout</span>
             <span className="px-4 py-3">Type</span>
@@ -119,13 +129,6 @@ export function CashClose({ formId, onNext }: CashCloseProps): JSX.Element {
               />
             </div>
           ))}
-          <div className="grid grid-cols-[2fr_1.5fr_1fr] border-t border-border bg-muted/50 font-medium">
-            <span className="px-4 py-3">Total Payouts</span>
-            <span />
-            <span className="px-4 py-3" data-testid="total-payouts">
-              {formatCentsAsAmount(totalPayoutsCents)}
-            </span>
-          </div>
         </div>
 
         <div className="overflow-hidden rounded-md border border-border">
@@ -142,11 +145,6 @@ export function CashClose({ formId, onNext }: CashCloseProps): JSX.Element {
             />
           ))}
         </div>
-        {form.formState.errors.root ? (
-          <p role="alert" className="text-sm text-destructive">
-            {form.formState.errors.root.message}
-          </p>
-        ) : null}
       </form>
     </Form>
   );

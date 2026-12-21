@@ -7,6 +7,7 @@ import {
   FormMessage,
 } from '@/components/ui/form';
 import { Input } from '@/components/ui/input';
+import { SaveProblems } from '@/features/daily-shift/cashier-shift/save-problems';
 import { FUEL_GRADES } from './constants';
 import { useFuelEntryForm } from './hooks';
 import type { FuelEntryProps } from './types';
@@ -14,8 +15,14 @@ import type { FuelEntryProps } from './types';
 const ROW_CLASS =
   'grid grid-cols-[1fr_1.5fr_1.5fr] items-start gap-2 px-2 py-2';
 
-export function FuelEntry({ formId, onNext }: FuelEntryProps): JSX.Element {
-  const { form, handleSubmit } = useFuelEntryForm({ onNext });
+export function FuelEntry({
+  formId,
+  onNext,
+  onGoTo,
+}: FuelEntryProps): JSX.Element {
+  const { form, handleSubmit, problems, saveError } = useFuelEntryForm({
+    onNext,
+  });
 
   return (
     <Form {...form}>
@@ -114,6 +121,7 @@ export function FuelEntry({ formId, onNext }: FuelEntryProps): JSX.Element {
           </div>
         </div>
       </form>
+      <SaveProblems problems={problems} saveError={saveError} onGoTo={onGoTo} />
     </Form>
   );
 }

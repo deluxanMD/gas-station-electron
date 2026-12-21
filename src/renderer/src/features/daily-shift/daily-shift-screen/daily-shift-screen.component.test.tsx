@@ -36,12 +36,7 @@ describe('DailyShiftScreen (real browser)', () => {
       fuelDelivery: null,
       fuelDips: null,
     });
-    useCashierShiftStore.setState({
-      creditTotals: null,
-      fuel: null,
-      dailySummary: null,
-      cashClose: null,
-    });
+    useCashierShiftStore.getState().resetShift();
     useAuthStore.getState().signOut();
     localStorage.clear();
   });
@@ -62,14 +57,6 @@ describe('DailyShiftScreen (real browser)', () => {
     }
     await page.getByRole('button', { name: 'Next' }).click();
     await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
-    for (const grade of FUEL_GRADES) {
-      await page.getByLabelText(`${grade} volume`).fill('1');
-      await page.getByLabelText(`${grade} total`).fill('1');
-    }
-    await page.getByLabelText('Total volume').fill('5');
-    await page.getByLabelText('Total sales').fill('5');
-    await page.getByRole('button', { name: 'Next' }).click();
-    await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
     await page.getByLabelText('Day End Date').fill('2026-11-09');
     await page.getByLabelText('Day End Time (AM/PM)').fill('23:30');
     for (const label of ['Fuel Sales', 'Item Sales', 'GST', 'HST']) {
@@ -78,7 +65,15 @@ describe('DailyShiftScreen (real browser)', () => {
     await page.getByLabelText('Penny Rounding').fill('0');
     await page.getByLabelText('Total Sales').fill('4.00');
     await page.getByRole('button', { name: 'Next' }).click();
+    await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
+    await page.getByRole('button', { name: 'Next' }).click();
     await expect.element(page.getByText('Step 4 of 4')).toBeVisible();
+    for (const grade of FUEL_GRADES) {
+      await page.getByLabelText(`${grade} volume`).fill('1');
+      await page.getByLabelText(`${grade} total`).fill('1');
+    }
+    await page.getByLabelText('Total volume').fill('5');
+    await page.getByLabelText('Total sales').fill('5');
     await expect
       .element(page.getByRole('button', { name: 'Save and Close' }))
       .toBeVisible();

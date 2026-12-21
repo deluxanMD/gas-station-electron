@@ -76,3 +76,28 @@ export async function fetchOwnAssignmentsToday(): Promise<ShiftAssignment[]> {
     .filter((a) => a.businessDate === today)
     .sort((a, b) => a.slotNumber - b.slotNumber);
 }
+
+// Hours of one slot: a day is 3 slots of 8 hours, so slot 1 is 00:00-07:59, slot 2 08:00-15:59 and slot 3 16:00-23:59.
+const SLOT_HOURS = 8;
+
+/** The slot a moment falls in. */
+export function slotAt(moment: Date): number {
+  return Math.floor(moment.getHours() / SLOT_HOURS) + 1;
+}
+
+/** Puts the signed-in cashier on this computer's till for the slot they are in now, when nobody holds it. */
+export async function claimTillSlot(tillNumber: number): Promise<void> {
+  const now = new Date();
+  await apiRequest(
+    'shift-assignments/claim',
+    {
+      method: 'POST',
+      body: JSON.stringify({
+        date: localDateString(now),
+        slotNumber: slotAt(now),
+        tillNumber,
+      }),
+    },
+    'Unable to take this till.',
+  );
+}
