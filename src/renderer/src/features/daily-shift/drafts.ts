@@ -39,6 +39,8 @@ const DRAFTS = [
     name: SUPERVISOR_DRAFT_NAME,
     clear: (): void => {
       useSupervisorShiftStore.setState({
+        drafts: { fuelDelivery: null, fuelDips: null },
+        showErrors: false,
         fuelDelivery: null,
         fuelDips: null,
       });
@@ -51,6 +53,13 @@ const DRAFTS = [
     name: MANAGER_DRAFT_NAME,
     clear: (): void => {
       useManagerShiftStore.setState({
+        drafts: {
+          scratchTickets: null,
+          lottoReports: null,
+          lottoReconciliation: null,
+        },
+        showErrors: false,
+        lottoPreviousDay: null,
         scratchTickets: null,
         lottoReports: null,
         lottoReconciliation: null,

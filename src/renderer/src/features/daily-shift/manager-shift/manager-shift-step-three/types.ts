@@ -1,3 +1,4 @@
+import type { FormEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
 import type { scratchTicketsSchema } from './schema';
@@ -53,7 +54,7 @@ export interface LatestScratchTicketsResponse {
 
 export interface UseScratchTicketsFormReturn {
   form: UseFormReturn<ScratchTicketsValues>;
-  handleSubmit: ReturnType<UseFormReturn<ScratchTicketsValues>['handleSubmit']>;
+  handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
   calculations: ScratchTicketCalculation[];
   totalAmountCents: number;
   // True when the shift number comes from the shift itself and cannot be changed.

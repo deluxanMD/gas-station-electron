@@ -14,7 +14,7 @@ function encodePart(value: object): string {
 
 async function openDipsStep(): Promise<void> {
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u2', role: 'SUPERVISOR' })}.sig`;
-  useAuthStore.getState().signIn(token);
+  useAuthStore.getState().signIn(token, 7);
   stubShiftApi();
   seedOpenShift();
   await render(<DailyShiftScreen onExit={() => {}} />);
@@ -31,22 +31,31 @@ describe('Add Fuel Dips window (real browser)', () => {
     useAuthStore.getState().signOut();
     useSupervisorShiftStore.setState({
       selectedShiftIds: [],
+      drafts: { fuelDelivery: null, fuelDips: null },
+      showErrors: false,
       fuelDelivery: null,
       fuelDips: null,
     });
     localStorage.clear();
   });
 
-  it('requires the date, time and every volume', async () => {
+  it('lets Next move on with nothing entered; the finish asks for the dips', async () => {
     await openDipsStep();
     await page.getByRole('button', { name: 'Next' }).click();
-
-    await expect.element(page.getByText('Required').first()).toBeVisible();
-    await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
+    await expect.element(page.getByText('Step 4 of 4')).toBeVisible();
     expect(useSupervisorShiftStore.getState().fuelDips).toBeNull();
+
+    await page.getByRole('button', { name: 'Finish' }).click();
+    await expect
+      .element(page.getByText('Fix these before saving and closing:'))
+      .toBeVisible();
+    await page.getByRole('button', { name: 'Add Fuel Dips' }).click();
+
+    await expect.element(page.getByText('Step 3 of 4')).toBeVisible();
+    await expect.element(page.getByText('Required').first()).toBeVisible();
   });
 
-  it('saves the dips and moves on', async () => {
+  it('keeps what is typed and moves on', async () => {
     await openDipsStep();
     await page.getByLabelText('Date').fill('2026-11-09');
     await page.getByLabelText('Time').fill('22:15');
@@ -57,13 +66,12 @@ describe('Add Fuel Dips window (real browser)', () => {
     await page.getByRole('button', { name: 'Next' }).click();
 
     await expect.element(page.getByText('Step 4 of 4')).toBeVisible();
-    expect(useSupervisorShiftStore.getState().fuelDips).toEqual({
+    expect(useSupervisorShiftStore.getState().drafts.fuelDips).toEqual({
       date: '2026-11-09',
       time: '22:15',
-      products: DIP_PRODUCTS.map((product) => ({
-        product,
-        tcVolumeCentiLitres: 1_000_050,
-        ullage90CentiLitres: 250_000,
+      products: DIP_PRODUCTS.map(() => ({
+        tcVolume: '10000.5',
+        ullage90: '2500',
       })),
     });
   });

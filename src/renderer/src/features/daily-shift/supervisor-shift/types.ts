@@ -1,5 +1,7 @@
 import type { ComponentType } from 'react';
 import type { ConsolidatedShifts, SlotRef } from '@/features/shift/types';
+import type { FuelDeliveryValues } from './supervisor-shift-step-two/types';
+import type { FuelDipsValues } from './supervisor-shift-step-three/types';
 
 export interface SupervisorShiftProps {
   // Leaves the flow, e.g. back to the home screen.
@@ -26,13 +28,38 @@ export interface UseStepper {
   isLast: boolean;
   next: () => void;
   back: () => void;
+  goTo: (index: number) => void;
 }
 
 export interface UseFinishSupervisorShift {
   finish: () => void;
   closing: boolean;
+  // Every step the final check found something to fix in.
+  problems: SupervisorStepProblem[];
   error: string | null;
 }
+
+export type SupervisorStepId = 'fuel-delivery' | 'fuel-dips';
+
+export interface SupervisorStepProblem {
+  id: SupervisorStepId;
+  title: string;
+}
+
+// What each form holds as typed, unchecked until the day is finished.
+export interface SupervisorDrafts {
+  fuelDelivery: FuelDeliveryValues | null;
+  fuelDips: FuelDipsValues | null;
+}
+
+export type SupervisorCheck =
+  | {
+      ok: true;
+      // Null when the supervisor skipped the delivery.
+      fuelDelivery: FuelDeliveryEntry | null;
+      fuelDips: FuelDipsData;
+    }
+  | { ok: false; problems: SupervisorStepProblem[] };
 
 export interface FuelDeliveryEntry {
   date: string; // YYYY-MM-DD
@@ -58,6 +85,14 @@ export interface FuelDipsData {
 }
 
 export interface SupervisorShiftState {
+  drafts: SupervisorDrafts;
+  setDraft: <K extends keyof SupervisorDrafts>(
+    key: K,
+    values: SupervisorDrafts[K],
+  ) => void;
+  // Set once the final check has found something to fix, so each step shows what is wrong in it.
+  showErrors: boolean;
+  setShowErrors: (showErrors: boolean) => void;
   // The shift (slot of the day) being reviewed, which the whole flow is for, and the shifts of its tills.
   selectedSlot: SlotRef | null;
   setSelectedSlot: (slot: SlotRef | null) => void;

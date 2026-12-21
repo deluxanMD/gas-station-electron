@@ -1,16 +1,17 @@
 import type { JSX } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { SaveProblems } from '@/features/daily-shift/cashier-shift/save-problems';
 import { SUPERVISOR_STEPS } from './constants';
 import { useFinishSupervisorShift, useStepper } from './hooks';
 import type { SupervisorShiftProps } from './types';
 
 export function SupervisorShift({ onExit }: SupervisorShiftProps): JSX.Element {
-  const { stepIndex, isFirst, isLast, next, back } = useStepper(
+  const { stepIndex, isFirst, isLast, next, back, goTo } = useStepper(
     SUPERVISOR_STEPS.length,
   );
   // The last step saves the shift and ends it; the user leaves the flow once it is closed.
-  const { finish, closing, error } = useFinishSupervisorShift(onExit);
+  const { finish, closing, problems, error } = useFinishSupervisorShift(onExit);
   const step = SUPERVISOR_STEPS[stepIndex];
   const StepComponent = step.component;
 
@@ -27,21 +28,32 @@ export function SupervisorShift({ onExit }: SupervisorShiftProps): JSX.Element {
           formId={step.formId ?? ''}
           onNext={isLast ? finish : next}
         />
-        {error ? (
-          <p role="alert" className="mt-4 text-sm text-destructive">
-            {error}
-          </p>
-        ) : null}
+        <SaveProblems
+          problems={problems}
+          saveError={error}
+          onGoTo={(id) => goTo(SUPERVISOR_STEPS.findIndex((s) => s.id === id))}
+        />
         <div className="mt-6 flex justify-between">
           <Button variant="outline" onClick={isFirst ? onExit : back}>
             {isFirst ? 'Cancel' : 'Back'}
           </Button>
           {step.formId ? (
-            <Button type="submit" form={step.formId} disabled={closing}>
+            // Keyed by step: when the click moves to a step with a form, the same button must not turn into its
+            // submit button mid-click, or the browser submits that form at once.
+            <Button
+              key={step.id}
+              type="submit"
+              form={step.formId}
+              disabled={closing}
+            >
               {isLast ? 'Finish' : 'Next'}
             </Button>
           ) : (
-            <Button onClick={isLast ? finish : next} disabled={closing}>
+            <Button
+              key={step.id}
+              onClick={isLast ? finish : next}
+              disabled={closing}
+            >
               {isLast ? 'Finish' : 'Next'}
             </Button>
           )}

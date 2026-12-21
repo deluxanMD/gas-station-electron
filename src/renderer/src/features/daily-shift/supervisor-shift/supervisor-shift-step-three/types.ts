@@ -1,3 +1,4 @@
+import type { FormEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
 import type { fuelDipsSchema } from './schema';
@@ -16,7 +17,7 @@ export interface UseFuelDipsFormOptions {
 
 export interface UseFuelDipsFormReturn {
   form: UseFormReturn<FuelDipsValues>;
-  handleSubmit: ReturnType<UseFormReturn<FuelDipsValues>['handleSubmit']>;
+  handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }
 
 // Body of POST /fuel-dips. Volumes are litres, as the API stores.

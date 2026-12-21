@@ -35,7 +35,6 @@ export function LottoReports({
     net,
     previousDayStatus,
     retryPreviousDay,
-    previousDayError,
   } = useLottoReportsForm({ onNext });
 
   return (
@@ -181,11 +180,6 @@ export function LottoReports({
             </TableBody>
           </Table>
         </div>
-        {previousDayError ? (
-          <p role="alert" className="mt-2 text-sm text-destructive">
-            {previousDayError}
-          </p>
-        ) : null}
       </form>
     </Form>
   );

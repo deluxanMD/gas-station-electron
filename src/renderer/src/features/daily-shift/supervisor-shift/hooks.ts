@@ -4,7 +4,12 @@ import { saveDayRecords } from '@/features/shift/local';
 import { localDateString } from '@/lib/date';
 import { useSupervisorShiftStore } from './supervisor-shift-store';
 import { buildSupervisorWrites } from './api';
-import type { UseFinishSupervisorShift, UseStepper } from './types';
+import { checkSupervisorDay } from './validate';
+import type {
+  SupervisorStepProblem,
+  UseFinishSupervisorShift,
+  UseStepper,
+} from './types';
 
 export function useStepper(stepCount: number): UseStepper {
   const [stepIndex, setStepIndex] = useState(0);
@@ -15,6 +20,7 @@ export function useStepper(stepCount: number): UseStepper {
     isLast: stepIndex === stepCount - 1,
     next: () => setStepIndex((i) => Math.min(i + 1, stepCount - 1)),
     back: () => setStepIndex((i) => Math.max(i - 1, 0)),
+    goTo: (index) => setStepIndex(Math.min(Math.max(index, 0), stepCount - 1)),
   };
 }
 
@@ -25,6 +31,7 @@ export function useFinishSupervisorShift(
 ): UseFinishSupervisorShift {
   const dbUserId = useAuthStore((s) => s.dbUserId);
   const [closing, setClosing] = useState(false);
+  const [problems, setProblems] = useState<SupervisorStepProblem[]>([]);
   const [error, setError] = useState<string | null>(null);
 
   const finish = async (): Promise<void> => {
@@ -33,12 +40,16 @@ export function useFinishSupervisorShift(
       setError('You are signed out. Sign in again to save.');
       return;
     }
-    const { fuelDelivery, fuelDips, selectedSlot } =
-      useSupervisorShiftStore.getState();
-    if (!fuelDips) {
-      setError('Enter the fuel dips before finishing.');
-      return;
-    }
+    const store = useSupervisorShiftStore.getState();
+    // Nothing was checked while moving through the steps: everything is checked together here.
+    const result = checkSupervisorDay(store.drafts);
+    setProblems(result.ok ? [] : result.problems);
+    // Each step shows what is wrong in it once it is opened.
+    store.setShowErrors(!result.ok);
+    if (!result.ok) return;
+    const { fuelDelivery, fuelDips } = result;
+    store.setFuelDelivery(fuelDelivery);
+    store.setFuelDips(fuelDips);
     setClosing(true);
     setError(null);
     try {
@@ -47,7 +58,7 @@ export function useFinishSupervisorShift(
         buildSupervisorWrites(
           { businessDate: localDateString(new Date()), userId: dbUserId },
           { fuelDelivery, fuelDips },
-          selectedSlot,
+          store.selectedSlot,
         ),
       );
     } catch (error_) {
@@ -60,5 +71,5 @@ export function useFinishSupervisorShift(
     onExit();
   };
 
-  return { finish: () => void finish(), closing, error };
+  return { finish: () => void finish(), closing, problems, error };
 }
