@@ -12,12 +12,6 @@ export const CASHIER_STEPS: readonly ShiftStep[] = [
     component: CreditTotals,
   },
   {
-    id: 'fuel',
-    title: 'Fuel',
-    formId: 'fuel-form',
-    component: FuelEntry,
-  },
-  {
     id: 'daily-summary',
     title: 'Daily Summary Report',
     formId: 'daily-summary-form',
@@ -28,5 +22,11 @@ export const CASHIER_STEPS: readonly ShiftStep[] = [
     title: 'Payouts and Cash on Hand',
     formId: 'cash-close-form',
     component: CashClose,
+  },
+  {
+    id: 'fuel',
+    title: 'Fuel',
+    formId: 'fuel-form',
+    component: FuelEntry,
   },
 ];

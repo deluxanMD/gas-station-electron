@@ -1,5 +1,6 @@
 import {
   CASHIER_DRAFT_NAME,
+  EMPTY_DRAFTS,
   useCashierShiftStore,
 } from '@/features/daily-shift/cashier-shift/cashier-shift-store';
 import {
@@ -22,6 +23,8 @@ const DRAFTS = [
     name: CASHIER_DRAFT_NAME,
     clear: (): void => {
       useCashierShiftStore.setState({
+        drafts: EMPTY_DRAFTS,
+        showErrors: false,
         creditTotals: null,
         fuel: null,
         dailySummary: null,

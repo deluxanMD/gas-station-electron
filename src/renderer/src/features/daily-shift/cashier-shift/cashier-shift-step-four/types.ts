@@ -1,3 +1,4 @@
+import type { BaseSyntheticEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
 import type { cashCloseSchema } from './schema';
@@ -24,7 +25,7 @@ export interface UseCashCloseFormOptions {
 
 export interface UseCashCloseFormReturn {
   form: UseFormReturn<CashCloseValues>;
-  handleSubmit: ReturnType<UseFormReturn<CashCloseValues>['handleSubmit']>;
+  handleSubmit: (event?: BaseSyntheticEvent) => Promise<void>;
   totalPayoutsCents: number;
   // Card sales differ from the Credit Totals entered in step 1: alert Manager.
   posMismatch: boolean;

@@ -18,6 +18,8 @@ export const START_BLOCKED = {
   notATill: 'This computer is not a till. Sign in on a computer at your till.',
   noSlot:
     'You have no till and slot today. Ask a manager or supervisor to assign them.',
+  taken:
+    'This till is already taken for the current slot. Ask a manager or supervisor to assign you.',
   offline:
     'Unable to get your slot: the server cannot be reached and none is saved on this computer.',
   worked: 'You have already worked your slot today.',

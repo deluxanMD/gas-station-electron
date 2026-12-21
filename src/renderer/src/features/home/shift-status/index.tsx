@@ -20,7 +20,7 @@ export function ShiftStatus({
           <span role="alert" className="text-sm text-sidebar-foreground/80">
             {current.message}
           </span>
-          <Button variant="outline" onClick={onRetry}>
+          <Button variant="secondary" onClick={onRetry}>
             Retry
           </Button>
         </div>
@@ -31,7 +31,7 @@ export function ShiftStatus({
           <span role="status" className="text-sm text-sidebar-foreground/80">
             {current.reason ?? 'No open shift.'}
           </span>
-          <Button variant="outline" onClick={onRetry}>
+          <Button variant="secondary" onClick={onRetry}>
             Check again
           </Button>
         </div>

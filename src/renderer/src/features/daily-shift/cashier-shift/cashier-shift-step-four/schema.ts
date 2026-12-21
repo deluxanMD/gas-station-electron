@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { isValidAmount } from '@/lib/money';
+import { isValidAmount, isValidSignedAmount } from '@/lib/money';
 import { PAYOUT_TYPE_VALUES } from './constants';
 
 const amount = z
@@ -7,6 +7,13 @@ const amount = z
   .trim()
   .min(1, 'Required')
   .refine(isValidAmount, 'Enter an amount like 125.50');
+
+// Cash on Hand can be negative, e.g. when the till is short.
+const signedAmount = z
+  .string()
+  .trim()
+  .min(1, 'Required')
+  .refine(isValidSignedAmount, 'Enter an amount like 125.50 or -5.00');
 
 // Any cell of a payout row may be left blank; a filled-in amount still has to look like one.
 const payoutRow = z
@@ -32,5 +39,5 @@ export const cashCloseSchema = z.object({
   giftCertificates: amount,
   redemptions: amount,
   safedrops: amount,
-  cashOnHand: amount,
+  cashOnHand: signedAmount,
 });

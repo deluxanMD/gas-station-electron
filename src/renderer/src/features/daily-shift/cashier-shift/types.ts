@@ -1,4 +1,8 @@
 import type { ComponentType } from 'react';
+import type { CashCloseValues } from './cashier-shift-step-four/types';
+import type { CreditTotalsValues } from './cashier-shift-step-one/types';
+import type { DailySummaryValues } from './cashier-shift-step-three/types';
+import type { FuelValues } from './cashier-shift-step-two/types';
 
 export interface CashierShiftProps {
   // Leaves the flow, e.g. back to the home screen.
@@ -9,6 +13,8 @@ export interface CashierShiftProps {
 export interface ShiftStepProps {
   formId: string;
   onNext: () => void;
+  // Jumps to a step by its id, e.g. to the first one that needs fixing when the shift is saved.
+  onGoTo?: (stepId: string) => void;
 }
 
 export interface ShiftStep {
@@ -25,6 +31,7 @@ export interface UseStepper {
   isLast: boolean;
   next: () => void;
   back: () => void;
+  goTo: (index: number) => void;
 }
 
 // Money in integer cents.
@@ -84,7 +91,21 @@ export interface FuelData {
   totalSalesCents: number;
 }
 
+// What the cashier has typed in each step so far, as text; nothing in it has been checked yet.
+export interface StepDrafts {
+  creditTotals: CreditTotalsValues | null;
+  fuel: FuelValues | null;
+  dailySummary: DailySummaryValues | null;
+  cashClose: CashCloseValues | null;
+}
+
 export interface CashierShiftState {
+  // Kept as typed while moving between steps; checked only when the shift is saved and closed.
+  drafts: StepDrafts;
+  setDraft: <K extends keyof StepDrafts>(key: K, values: StepDrafts[K]) => void;
+  // Set once Save and Close found something to fix, so each step then shows what is wrong in it.
+  showErrors: boolean;
+  setShowErrors: (showErrors: boolean) => void;
   creditTotals: CreditTotalsCents | null;
   setCreditTotals: (totals: CreditTotalsCents) => void;
   fuel: FuelData | null;

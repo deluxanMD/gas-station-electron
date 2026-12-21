@@ -6,7 +6,7 @@ import { useStepper } from './hooks';
 import type { CashierShiftProps } from './types';
 
 export function CashierShift({ onExit }: CashierShiftProps): JSX.Element {
-  const { stepIndex, isFirst, isLast, next, back } = useStepper(
+  const { stepIndex, isFirst, isLast, next, back, goTo } = useStepper(
     CASHIER_STEPS.length,
   );
   const step = CASHIER_STEPS[stepIndex];
@@ -24,6 +24,7 @@ export function CashierShift({ onExit }: CashierShiftProps): JSX.Element {
         <StepComponent
           formId={step.formId ?? ''}
           onNext={isLast ? onExit : next}
+          onGoTo={(id) => goTo(CASHIER_STEPS.findIndex((s) => s.id === id))}
         />
         <div className="mt-6 flex justify-between">
           <Button variant="outline" onClick={isFirst ? onExit : back}>

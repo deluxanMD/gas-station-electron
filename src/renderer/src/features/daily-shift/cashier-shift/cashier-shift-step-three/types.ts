@@ -1,3 +1,4 @@
+import type { BaseSyntheticEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
 import type { createDailySummarySchema } from './schema';
@@ -21,7 +22,7 @@ export interface UseDailySummaryFormOptions {
 
 export interface UseDailySummaryFormReturn {
   form: UseFormReturn<DailySummaryValues>;
-  handleSubmit: ReturnType<UseFormReturn<DailySummaryValues>['handleSubmit']>;
+  handleSubmit: (event?: BaseSyntheticEvent) => Promise<void>;
   // True once the shift number differs from the prepopulated one.
   needsChangeReason: boolean;
 }
