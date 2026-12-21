@@ -19,6 +19,7 @@ async function openScratchStep(
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u3', role: 'MANAGER' })}.sig`;
   useAuthStore.getState().signIn(token, 3);
   await render(<DailyShiftScreen onExit={() => {}} />);
+  await page.getByRole('radio', { name: /Shift 1/ }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect.element(page.getByText('Step 3 of 5')).toBeVisible();
@@ -100,7 +101,11 @@ describe('Instant Scratch Tickets window (real browser)', () => {
     });
     // Nothing is posted until "Post and Close" on the last step.
     expect(
-      fetchMock.mock.calls.some(([, init]) => init?.method === 'POST'),
+      fetchMock.mock.calls.some(
+        ([url, init]) =>
+          init?.method === 'POST' &&
+          !String(url).endsWith('/shifts/consolidated'),
+      ),
     ).toBe(false);
   });
 

@@ -10,6 +10,8 @@ export const SUPERVISOR_DRAFT_NAME = 'draft-supervisor-shift';
 export const useSupervisorShiftStore = create<SupervisorShiftState>()(
   persist(
     (set) => ({
+      selectedSlot: null,
+      setSelectedSlot: (selectedSlot) => set({ selectedSlot }),
       selectedShiftIds: [],
       setSelectedShiftIds: (selectedShiftIds) => set({ selectedShiftIds }),
       consolidated: null,

@@ -10,6 +10,7 @@ export const ENTITY_LABELS: Record<string, string> = {
   fuel: 'Fuel entries',
   'fuel-delivery': 'Fuel delivery',
   'fuel-dip': 'Fuel dips',
+  'shift-approval': 'Shift approval',
   'scratch-tickets': 'Instant scratch tickets',
   'lotto-report': 'Lotto reports',
   'lotto-reconciliation': 'Lotto reconciliation',

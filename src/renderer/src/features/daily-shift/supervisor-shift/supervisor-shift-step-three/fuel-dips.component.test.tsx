@@ -18,6 +18,7 @@ async function openDipsStep(): Promise<void> {
   stubShiftApi();
   seedOpenShift();
   await render(<DailyShiftScreen onExit={() => {}} />);
+  await page.getByRole('radio', { name: /Shift 1/ }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect.element(page.getByText('Step 3 of 4')).toBeVisible();

@@ -17,6 +17,7 @@ async function openDeliveryStep(): Promise<ReturnType<typeof vi.fn>> {
   const fetchMock = stubShiftApi();
   seedOpenShift();
   await render(<DailyShiftScreen onExit={() => {}} />);
+  await page.getByRole('radio', { name: /Shift 1/ }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect.element(page.getByText('Step 2 of 4')).toBeVisible();
   return fetchMock;
