@@ -2,6 +2,8 @@ import type { JSX } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Can } from '@/features/auth/can';
+import { DeviceSetup } from '@/features/device-setup';
+import { useDeviceSetup } from '@/features/device-setup/hooks';
 import { ShiftStatus } from '@/features/home/shift-status';
 import { useModuleSelection, useShiftHeader, useVisibleModules } from './hooks';
 import type { HomeScreenProps } from './types';
@@ -13,6 +15,7 @@ export function HomeScreen({
 }: HomeScreenProps): JSX.Element {
   const modules = useVisibleModules();
   const shift = useShiftHeader();
+  const setup = useDeviceSetup();
   const { select, isLocked } = useModuleSelection(onSelectModule);
 
   return (
@@ -26,49 +29,45 @@ export function HomeScreen({
         </div>
         <div className="flex items-center gap-4">
           <Can module="daily-shift" action="trackShift">
-            <ShiftStatus
-              current={shift.current}
-              onStart={shift.start}
-              starting={shift.starting}
-              startError={shift.error}
-              taken={shift.taken}
-              onRetry={shift.retry}
-            />
+            <ShiftStatus current={shift.current} onRetry={shift.retry} />
           </Can>
           <Button variant="secondary" onClick={onSignOut}>
             Sign out
           </Button>
         </div>
       </section>
-      <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-        {modules.map(({ id, title }) => {
-          const locked = isLocked(id);
-          return (
-            <button
-              key={id}
-              type="button"
-              disabled={locked}
-              onClick={() => select(id)}
-              className="group rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60"
-            >
-              <Card className="h-full transition-all group-hover:shadow-md group-active:scale-[0.98] group-disabled:shadow-none group-disabled:group-active:scale-100">
-                <CardHeader>
-                  <CardTitle className="text-xl font-semibold">
-                    {title}
-                  </CardTitle>
-                </CardHeader>
-                <CardContent>
-                  {locked ? (
-                    <p className="text-sm text-muted-foreground">
-                      Start your shift first.
-                    </p>
-                  ) : null}
-                </CardContent>
-              </Card>
-            </button>
-          );
-        })}
-      </section>
+      {setup.state.status === 'needed' ? <DeviceSetup setup={setup} /> : null}
+      {setup.state.status === 'settled' ? (
+        <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+          {modules.map(({ id, title }) => {
+            const locked = isLocked(id);
+            return (
+              <button
+                key={id}
+                type="button"
+                disabled={locked}
+                onClick={() => select(id)}
+                className="group rounded-xl text-left outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-60"
+              >
+                <Card className="h-full transition-all group-hover:shadow-md group-active:scale-[0.98] group-disabled:shadow-none group-disabled:group-active:scale-100">
+                  <CardHeader>
+                    <CardTitle className="text-xl font-semibold">
+                      {title}
+                    </CardTitle>
+                  </CardHeader>
+                  <CardContent>
+                    {locked ? (
+                      <p className="text-sm text-muted-foreground">
+                        Your shift has not started.
+                      </p>
+                    ) : null}
+                  </CardContent>
+                </Card>
+              </button>
+            );
+          })}
+        </section>
+      ) : null}
     </div>
   );
 }

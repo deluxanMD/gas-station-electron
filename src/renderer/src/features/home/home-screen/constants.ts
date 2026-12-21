@@ -3,6 +3,7 @@ import type { ModuleId } from '@/features/auth/types';
 export const MODULES = [
   { id: 'cash-management', title: 'Cash Management' },
   { id: 'daily-shift', title: 'Daily Shift' },
+  { id: 'shift-roster', title: 'Shift Roster' },
   { id: 'wetstock-management', title: 'Wetstock Management' },
   { id: 'fuel-pricing', title: 'Fuel Pricing' },
   { id: 'dispatch', title: 'Dispatch' },

@@ -23,6 +23,11 @@ export const IpcChannel = {
   ShiftsConsolidate: 'shifts:consolidate',
   CacheGet: 'cache:get',
   CachePut: 'cache:put',
+  DeviceGetId: 'device:get-id',
+  DeviceGetKind: 'device:get-kind',
+  DeviceMarkNotATill: 'device:mark-not-a-till',
+  DeviceGetTill: 'device:get-till',
+  DeviceSetTill: 'device:set-till',
 } as const;
 
 export type OutboxStatus =
@@ -226,6 +231,22 @@ export interface CachedValue {
 export interface CacheApi {
   get: (key: string) => Promise<CachedValue | null>;
   put: (key: string, value: unknown) => Promise<void>;
+}
+
+// What a computer is for: a till has a number; an office computer (say, where a manager signs in) never does.
+export type DeviceKind = 'till' | 'office';
+
+export interface DeviceApi {
+  // Null until a manager or supervisor has set the computer up.
+  getKind: () => Promise<DeviceKind | null>;
+  // Records that this computer is not used at a till. Refused for a till.
+  markNotATill: () => Promise<void>;
+  // Tells this computer from the others when the server gives it a till.
+  getId: () => Promise<string>;
+  // Which till this computer is; null until it has been set up.
+  getTill: () => Promise<number | null>;
+  // Keeps the number the server gave. It never changes afterwards; another number is refused.
+  setTill: (tillNumber: number) => Promise<void>;
 }
 
 export interface ShiftOwner {

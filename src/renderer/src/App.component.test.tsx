@@ -3,6 +3,8 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import App from '@/App';
 import { AUTH_STORAGE_KEY, useAuthStore } from '@/features/auth/auth-store';
+import { START_BLOCKED, wrongTill } from '@/features/shift/constants';
+import { localDateString } from '@/lib/date';
 import { installFakeDevice, uninstallFakeDevice } from '@/test/fake-device';
 
 function encodePart(value: object): string {
@@ -29,8 +31,11 @@ const OPEN_SHIFT = {
 function stubApi(
   currentShift: typeof OPEN_SHIFT | null = null,
   role = 'MANAGER',
+  // The cashier's assignments today, as [till, slot].
+  assigned: [number, number][] = [],
+  till: number | null = 1,
 ): void {
-  installFakeDevice(currentShift);
+  installFakeDevice(currentShift, till);
   vi.stubGlobal(
     'fetch',
     vi.fn((input: string) => {
@@ -39,6 +44,15 @@ function stubApi(
       if (url.includes('/auth/login'))
         data = { token: makeToken(role), refreshToken: 'r', id: 4 };
       else if (url.includes('/shifts/current')) data = null;
+      else if (url.includes('/shift-assignments'))
+        data = assigned.map(([tillNumber, slotNumber]) => ({
+          businessDate: localDateString(new Date()),
+          tillNumber,
+          slotNumber,
+          userId: 4,
+          userName: 'station1',
+        }));
+      else if (url.includes('/shifts?')) data = [];
       return Promise.resolve(Response.json({ data }));
     }),
   );
@@ -160,16 +174,70 @@ describe('App navigation (real browser)', () => {
     await expect.element(page.getByText('Welcome, station1')).toBeVisible();
   });
 
-  it('offers to start a shift when the user has none open', async () => {
-    stubApi(null, 'CASHIER');
-    saveSession('CASHIER');
-    await useAuthStore.persist.rehydrate();
-
+  it('starts the assigned shift on this till as soon as a cashier signs in', async () => {
+    stubApi(null, 'CASHIER', [[1, 2]]);
     await render(<App />);
 
-    await expect
-      .element(page.getByRole('button', { name: 'Start shift' }))
-      .toBeVisible();
+    await submitCredentials();
+
+    await expect.element(page.getByText(/Till 1, slot 2/)).toBeVisible();
+    expect(window.api.shifts.start).toHaveBeenCalledWith(
+      4,
+      { tillNumber: 1, slotNumber: 2 },
+      { userName: 'station1', role: 'CASHIER' },
+    );
+  });
+
+  it('keeps a cashier off a till that is not the one they were given', async () => {
+    stubApi(null, 'CASHIER', [[3, 2]]);
+    await render(<App />);
+
+    await submitCredentials();
+
+    await expect.element(page.getByText(wrongTill(3, 1))).toBeVisible();
+    expect(window.api.shifts.start).not.toHaveBeenCalled();
+  });
+
+  it('starts nothing for a cashier with no slot today', async () => {
+    stubApi(null, 'CASHIER');
+    await render(<App />);
+
+    await submitCredentials();
+
+    await expect.element(page.getByText(START_BLOCKED.noSlot)).toBeVisible();
+    expect(window.api.shifts.start).not.toHaveBeenCalled();
+  });
+
+  it('starts nothing for a cashier on a computer that is not a till', async () => {
+    installFakeDevice(null, null, 'office');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((input: string) =>
+        Promise.resolve(
+          Response.json({
+            data: String(input).includes('/auth/login')
+              ? { token: makeToken('CASHIER'), refreshToken: 'r', id: 4 }
+              : null,
+          }),
+        ),
+      ),
+    );
+    await render(<App />);
+
+    await submitCredentials();
+
+    await expect.element(page.getByText(START_BLOCKED.notATill)).toBeVisible();
+    expect(window.api.shifts.start).not.toHaveBeenCalled();
+  });
+
+  it('starts nothing until this computer has a till number', async () => {
+    stubApi(null, 'CASHIER', [[1, 2]], null);
+    await render(<App />);
+
+    await submitCredentials();
+
+    await expect.element(page.getByText(START_BLOCKED.noTill)).toBeVisible();
+    expect(window.api.shifts.start).not.toHaveBeenCalled();
   });
 
   it('sends a user without an open shift away from the daily shift page', async () => {

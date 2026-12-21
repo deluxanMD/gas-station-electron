@@ -1,9 +1,5 @@
 import type { ModuleId } from '@/features/auth/types';
-import type {
-  CurrentShift,
-  TakenTills,
-  UseStartShift,
-} from '@/features/shift/types';
+import type { CurrentShift } from '@/features/shift/types';
 
 export interface HomeScreenProps {
   userId: string;
@@ -11,9 +7,8 @@ export interface HomeScreenProps {
   onSelectModule: (id: ModuleId) => void;
 }
 
-export interface UseShiftHeader extends UseStartShift {
+export interface UseShiftHeader {
   current: CurrentShift;
-  taken: TakenTills;
   retry: () => void;
 }
 

@@ -1,15 +1,10 @@
 import type { JSX } from 'react';
 import { Button } from '@/components/ui/button';
-import { ShiftPicker } from '@/features/home/shift-picker';
 import { formatDateTime } from '@/lib/utils';
 import type { ShiftStatusProps } from './types';
 
 export function ShiftStatus({
   current,
-  onStart,
-  starting,
-  startError,
-  taken,
   onRetry,
 }: ShiftStatusProps): JSX.Element {
   switch (current.status) {
@@ -33,12 +28,12 @@ export function ShiftStatus({
     case 'none':
       return (
         <div className="flex items-center gap-3">
-          {startError ? (
-            <span role="alert" className="text-sm text-sidebar-foreground/80">
-              {startError}
-            </span>
-          ) : null}
-          <ShiftPicker taken={taken} starting={starting} onStart={onStart} />
+          <span role="status" className="text-sm text-sidebar-foreground/80">
+            {current.reason ?? 'No open shift.'}
+          </span>
+          <Button variant="outline" onClick={onRetry}>
+            Check again
+          </Button>
         </div>
       );
     case 'open':

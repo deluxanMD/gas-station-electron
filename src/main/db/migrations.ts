@@ -86,4 +86,11 @@ export const MIGRATIONS: readonly string[] = [
   CREATE UNIQUE INDEX local_shift_till_slot_day
     ON local_shift (business_date, slot_number, till_number) WHERE till_number IS NOT NULL;
   `,
+  `
+  -- Settings of this computer, such as which till it is.
+  CREATE TABLE device_setting (
+    key   TEXT PRIMARY KEY,
+    value TEXT NOT NULL
+  ) STRICT;
+  `,
 ];
