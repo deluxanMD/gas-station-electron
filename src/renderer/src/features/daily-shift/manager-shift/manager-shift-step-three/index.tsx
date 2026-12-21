@@ -20,7 +20,7 @@ export function InstantScratchTickets({
   formId,
   onNext,
 }: InstantScratchTicketsProps): JSX.Element {
-  const { form, handleSubmit, calculations, totalAmountCents } =
+  const { form, handleSubmit, calculations, totalAmountCents, visibleBills } =
     useScratchTicketsForm({ onNext });
 
   return (
@@ -35,8 +35,7 @@ export function InstantScratchTickets({
           <RowField<ScratchTicketsValues>
             name="shiftNumber"
             label="Shift #"
-            inputMode="numeric"
-            autoComplete="off"
+            readOnly
             className="border-0 shadow-none"
           />
         </div>
@@ -53,45 +52,50 @@ export function InstantScratchTickets({
             <span className="px-2 py-1">Sold</span>
             <span className="px-2 py-1">Amount</span>
           </div>
-          {SCRATCH_DENOMINATIONS.map((denomination, index) => (
-            <div
-              key={denomination}
-              className={`${ROW_CLASS} border-t border-border`}
-            >
-              <span className="px-2 py-2 text-right font-medium">
-                ${denomination}
-              </span>
-              {(['open', 'close', 'activations'] as const).map((column) => (
-                <FormField
-                  key={column}
-                  control={form.control}
-                  name={`rows.${index}.${column}`}
-                  render={({ field }) => (
-                    <FormItem>
-                      <FormControl>
-                        <Input
-                          aria-label={`$${denomination} ${column}`}
-                          inputMode="numeric"
-                          autoComplete="off"
-                          {...field}
-                        />
-                      </FormControl>
-                      <FormMessage />
-                    </FormItem>
-                  )}
-                />
-              ))}
-              <span className="px-2 py-2" data-testid={`sold-${denomination}`}>
-                {calculations[index].soldCount}
-              </span>
-              <span
-                className="px-2 py-2"
-                data-testid={`amount-${denomination}`}
+          {SCRATCH_DENOMINATIONS.map((denomination, index) =>
+            visibleBills.includes(denomination) ? (
+              <div
+                key={denomination}
+                className={`${ROW_CLASS} border-t border-border`}
               >
-                {formatCentsAsAmount(calculations[index].amountCents)}
-              </span>
-            </div>
-          ))}
+                <span className="px-2 py-2 text-right font-medium">
+                  ${denomination}
+                </span>
+                {(['open', 'close', 'activations'] as const).map((column) => (
+                  <FormField
+                    key={column}
+                    control={form.control}
+                    name={`rows.${index}.${column}`}
+                    render={({ field }) => (
+                      <FormItem>
+                        <FormControl>
+                          <Input
+                            aria-label={`$${denomination} ${column}`}
+                            inputMode="numeric"
+                            autoComplete="off"
+                            {...field}
+                          />
+                        </FormControl>
+                        <FormMessage />
+                      </FormItem>
+                    )}
+                  />
+                ))}
+                <span
+                  className="px-2 py-2"
+                  data-testid={`sold-${denomination}`}
+                >
+                  {calculations[index].soldCount}
+                </span>
+                <span
+                  className="px-2 py-2"
+                  data-testid={`amount-${denomination}`}
+                >
+                  {formatCentsAsAmount(calculations[index].amountCents)}
+                </span>
+              </div>
+            ) : null,
+          )}
           <div
             className={`${ROW_CLASS} border-t border-border bg-primary/10 font-bold`}
           >

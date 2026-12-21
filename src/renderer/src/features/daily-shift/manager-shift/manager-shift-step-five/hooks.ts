@@ -8,6 +8,7 @@ import {
 } from '@/features/daily-shift/manager-shift/manager-shift-step-four/calculate';
 import { buildScratchTickets } from '@/features/daily-shift/manager-shift/manager-shift-step-three/calculate';
 import { useManagerShiftStore } from '@/features/daily-shift/manager-shift/manager-shift-store';
+import { useScratchDenominationsStore } from '@/features/daily-shift/manager-shift/scratch-denominations-store';
 import { useFormDraft } from '@/features/daily-shift/use-form-draft';
 import { formatCentsAsAmount } from '@/lib/money';
 import { EMPTY_LOTTO_RECONCILIATION } from './constants';
@@ -24,6 +25,7 @@ export function useLottoReconciliationForm({
 }: UseLottoReconciliationFormOptions): UseLottoReconciliationFormReturn {
   const drafts = useManagerShiftStore((s) => s.drafts);
   const lottoPreviousDay = useManagerShiftStore((s) => s.lottoPreviousDay);
+  const visibleBills = useScratchDenominationsStore((s) => s.visible);
   const setDraft = useManagerShiftStore((s) => s.setDraft);
   const showErrors = useManagerShiftStore((s) => s.showErrors);
   // The Bull-* figures start from what the cashier recorded; the manager can
@@ -66,7 +68,7 @@ export function useLottoReconciliationForm({
 
   // Worked out from what the earlier steps hold now, checked or not.
   const scratchTickets = drafts.scratchTickets
-    ? buildScratchTickets(drafts.scratchTickets)
+    ? buildScratchTickets(drafts.scratchTickets, visibleBills)
     : null;
   const lottoReports = drafts.lottoReports
     ? buildLottoReports(drafts.lottoReports, lottoPreviousDay ?? ZERO_INPUTS)

@@ -57,5 +57,6 @@ export interface UseScratchTicketsFormReturn {
   handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
   calculations: ScratchTicketCalculation[];
   totalAmountCents: number;
-  // True when the shift number comes from the shift itself and cannot be changed.
+  // The ticket prices the manager chose to show; the other rows are left out of the screen and the total.
+  visibleBills: readonly number[];
 }

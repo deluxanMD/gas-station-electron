@@ -7,7 +7,11 @@ import {
   calculateFigures,
 } from './manager-shift-step-five/figures';
 import { lottoReconciliationSchema } from './manager-shift-step-five/schema';
-import { buildScratchTickets } from './manager-shift-step-three/calculate';
+import { getVisibleScratchDenominations } from './scratch-denominations-store';
+import {
+  buildScratchTickets,
+  zeroHiddenRows,
+} from './manager-shift-step-three/calculate';
 import { EMPTY_SCRATCH_TICKETS } from './manager-shift-step-three/constants';
 import { scratchTicketsSchema } from './manager-shift-step-three/schema';
 import type {
@@ -38,8 +42,12 @@ export function checkManagerDay(
   drafts: ManagerDrafts,
   previousDay: Record<LottoInputRow, number> | null,
 ): ManagerCheck {
+  const visibleBills = getVisibleScratchDenominations();
   const scratch = scratchTicketsSchema.safeParse(
-    drafts.scratchTickets ?? EMPTY_SCRATCH_TICKETS,
+    zeroHiddenRows(
+      drafts.scratchTickets ?? EMPTY_SCRATCH_TICKETS,
+      visibleBills,
+    ),
   );
   const lotto = lottoReportsSchema.safeParse(
     drafts.lottoReports ?? EMPTY_LOTTO_REPORTS,
@@ -73,7 +81,7 @@ export function checkManagerDay(
     };
   }
 
-  const scratchTickets = buildScratchTickets(scratch.data);
+  const scratchTickets = buildScratchTickets(scratch.data, visibleBills);
   const lottoReports = buildLottoReports(lotto.data, previousDay);
   const figures = calculateFigures(
     scratchTickets,

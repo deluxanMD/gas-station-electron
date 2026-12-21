@@ -29,6 +29,10 @@ export const ACCESS = {
   'shift-roster': {
     view: [UserRole.Manager, UserRole.Supervisor],
   },
+  // Shop settings, such as which scratch ticket bills the manager's step shows.
+  configuration: {
+    view: [UserRole.Manager],
+  },
   'wetstock-management': {
     view: [UserRole.Owner, UserRole.Manager, UserRole.Supervisor],
   },

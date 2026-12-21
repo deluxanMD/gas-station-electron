@@ -34,6 +34,12 @@ export interface ScratchTicketRow {
   amountCents: number;
 }
 
+export interface ScratchDenominationsState {
+  // The ticket prices (whole dollars) the manager chose to show in the Instant Scratch Tickets step.
+  visible: number[];
+  setVisible: (visible: number[]) => void;
+}
+
 export interface ScratchTicketsData {
   shiftNumber: number;
   rows: ScratchTicketRow[];

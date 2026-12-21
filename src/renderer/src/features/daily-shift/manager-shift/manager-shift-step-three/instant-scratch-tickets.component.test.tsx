@@ -6,16 +6,15 @@ import { DailyShiftScreen } from '@/features/daily-shift/daily-shift-screen';
 import { resetShiftStore } from '@/features/shift/test-utils';
 import { useManagerShiftStore } from '@/features/daily-shift/manager-shift/manager-shift-store';
 import { SCRATCH_DENOMINATIONS } from './constants';
+import { useScratchDenominationsStore } from '@/features/daily-shift/manager-shift/scratch-denominations-store';
 import { stubManagerShiftApi } from '@/features/daily-shift/manager-shift/test-utils';
 
 function encodePart(value: object): string {
   return btoa(JSON.stringify(value));
 }
 
-// The manager has no shift, so the sheet number is entered by hand.
-async function openScratchStep(
-  shiftNumber: string | null = '2',
-): Promise<void> {
+// The manager has no shift: the sheet number is the slot picked in step 1.
+async function openScratchStep(): Promise<void> {
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u3', role: 'MANAGER' })}.sig`;
   useAuthStore.getState().signIn(token, 3);
   await render(<DailyShiftScreen onExit={() => {}} />);
@@ -23,8 +22,6 @@ async function openScratchStep(
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect.element(page.getByText('Step 3 of 5')).toBeVisible();
-  if (shiftNumber !== null)
-    await page.getByLabelText('Shift #').fill(shiftNumber);
 }
 
 // Next never checks a step; the last step's Post and Close does, and lists the steps to fix.
@@ -53,6 +50,9 @@ describe('Instant Scratch Tickets window (real browser)', () => {
     resetShiftStore();
     useAuthStore.getState().signOut();
     useManagerShiftStore.getState().reset();
+    useScratchDenominationsStore
+      .getState()
+      .setVisible([...SCRATCH_DENOMINATIONS]);
     localStorage.clear();
   });
 
@@ -104,7 +104,7 @@ describe('Instant Scratch Tickets window (real browser)', () => {
 
     // The typed text is kept as it is; it becomes figures when the day is posted.
     const saved = useManagerShiftStore.getState().drafts.scratchTickets;
-    expect(saved?.shiftNumber).toBe('2');
+    expect(saved?.shiftNumber).toBe('1');
     expect(saved?.rows[SCRATCH_DENOMINATIONS.indexOf(5)]).toEqual({
       open: '10',
       close: '3',
@@ -120,24 +120,38 @@ describe('Instant Scratch Tickets window (real browser)', () => {
     ).toBe(false);
   });
 
-  it('leaves the shift number for the manager to enter', async () => {
+  it('shows the shift number of the chosen slot and does not let it be edited', async () => {
     stubManagerShiftApi();
-    await openScratchStep(null);
+    await openScratchStep();
 
-    await expect.element(page.getByLabelText('Shift #')).toHaveValue('');
-    await expect.element(page.getByLabelText('Shift #')).toBeEnabled();
+    await expect.element(page.getByLabelText('Shift #')).toHaveValue('1');
+    await expect
+      .element(page.getByLabelText('Shift #'))
+      .toHaveAttribute('readonly');
+  });
 
-    await fillAllRows('0', '0');
+  it('shows only the bills the manager chose, and totals only those', async () => {
+    useScratchDenominationsStore.getState().setVisible([5, 10]);
+    stubManagerShiftApi();
+    await openScratchStep();
+
+    await expect.element(page.getByLabelText('$5 close')).toBeVisible();
+    await expect.element(page.getByLabelText('$10 close')).toBeVisible();
+    expect(page.getByLabelText('$1 close').elements()).toHaveLength(0);
+
+    await page.getByLabelText('$5 close').fill('3');
+    await page.getByLabelText('$5 activations').fill('5');
+    await page.getByLabelText('$5 open').fill('10');
+    await page.getByLabelText('$10 close').fill('0');
+    await page.getByLabelText('$10 activations').fill('0');
+    await expect
+      .element(page.getByTestId('total-amount'))
+      .toHaveTextContent('60.00');
+
+    // The hidden bills do not block posting.
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
-    await page.getByRole('button', { name: 'Back' }).click();
-
-    await page.getByLabelText('Shift #').fill('9');
     await page.getByRole('button', { name: 'Next' }).click();
-    await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
-    expect(
-      useManagerShiftStore.getState().drafts.scratchTickets?.shiftNumber,
-    ).toBe('9');
+    await expect.element(page.getByText('Step 5 of 5')).toBeVisible();
   });
 
   it('prefills Open from the previous report', async () => {

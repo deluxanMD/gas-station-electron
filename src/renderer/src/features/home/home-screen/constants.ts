@@ -4,6 +4,7 @@ export const MODULES = [
   { id: 'cash-management', title: 'Cash Management' },
   { id: 'daily-shift', title: 'Daily Shift' },
   { id: 'shift-roster', title: 'Shift Roster' },
+  { id: 'configuration', title: 'Configuration' },
   { id: 'wetstock-management', title: 'Wetstock Management' },
   { id: 'fuel-pricing', title: 'Fuel Pricing' },
   { id: 'dispatch', title: 'Dispatch' },
