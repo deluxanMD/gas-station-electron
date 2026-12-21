@@ -1,7 +1,5 @@
 import { useEffect, useState } from 'react';
-import { localDateString } from '@/lib/date';
-import type { ShiftTill } from '@/lib/ipc';
-import { UserRole } from '@/features/auth/constants';
+import type { UserRole } from '@/features/auth/constants';
 import { useAuthStore } from '@/features/auth/auth-store';
 import {
   activateDrafts,
@@ -10,22 +8,16 @@ import {
 import { useCan } from '@/features/auth/hooks';
 import { hasPermission } from '@/features/auth/permissions';
 import { ApiError } from '@/lib/api';
-import { fetchCurrentShift, fetchShiftsToday } from './api';
+import { fetchCurrentShift } from './api';
 import {
   adoptServerShift,
   currentLocalShift,
   dayDraftKey,
   finishShift,
-  startLocalShift,
 } from './local';
 import { useShiftStore } from './shift-store';
-import type {
-  ServerShift,
-  Shift,
-  TakenTills,
-  UseFinishShift,
-  UseStartShift,
-} from './types';
+import { startAssignedShift } from './start';
+import type { ServerShift, Shift, UseFinishShift } from './types';
 
 // Who the signed-in user is, kept with the shift so a review list can name it when only this device knows it.
 function currentOwner():
@@ -39,8 +31,8 @@ function messageOf(error: unknown, fallback: string): string {
 }
 
 // Reads the user's open shift into the store; also the retry action. The shift on this device comes first. Only when
-// there is none is the server asked (a shift started on another device); if it cannot be reached the user can still
-// start one here.
+// there is none is the server asked (a shift started on another device); with none anywhere, a cashier's assigned
+// shift is started.
 export async function loadCurrentShift(dbUserId: number): Promise<void> {
   const { setCurrent } = useShiftStore.getState();
   const isStale = (): boolean => useAuthStore.getState().dbUserId !== dbUserId;
@@ -75,7 +67,15 @@ export async function loadCurrentShift(dbUserId: number): Promise<void> {
     if (isStale()) return;
     if (!server) {
       deactivateDrafts();
-      setCurrent({ status: 'none' });
+      const result = await startAssignedShift(dbUserId, currentOwner());
+      if (isStale()) return;
+      if (result.status === 'blocked') {
+        setCurrent({ status: 'none', reason: result.reason });
+        return;
+      }
+      await activateDrafts(dbUserId, result.shift.clientId);
+      if (isStale()) return;
+      setCurrent({ status: 'open', shift: result.shift });
       return;
     }
     const adopted = await adoptServerShift({
@@ -117,68 +117,6 @@ export function useLoadCurrentShift(): void {
 export function useOpenShift(): Shift | null {
   const current = useShiftStore((s) => s.current);
   return current.status === 'open' ? current.shift : null;
-}
-
-export function useStartShift(): UseStartShift {
-  const dbUserId = useAuthStore((s) => s.dbUserId);
-  const [starting, setStarting] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-
-  const start = async (till: ShiftTill): Promise<void> => {
-    if (dbUserId === null || starting) return;
-    setStarting(true);
-    setError(null);
-    try {
-      const shift = await startLocalShift(dbUserId, till, currentOwner());
-      await activateDrafts(dbUserId, shift.clientId);
-      useShiftStore.getState().setCurrent({ status: 'open', shift });
-    } catch (error_) {
-      setError(messageOf(error_, 'Unable to start the shift.'));
-    } finally {
-      setStarting(false);
-    }
-  };
-
-  return { start: (till) => void start(till), starting, error };
-}
-
-export const tillKey = (tillNumber: number, slotNumber: number): string =>
-  `${tillNumber}-${slotNumber}`;
-
-// The tills and slots that already have a shift today (open or finished, here or on another device). Best effort: the
-// server and this device refuse a clash anyway, so a list that cannot be loaded only means nothing is greyed out.
-export function useTakenTills(active: boolean): TakenTills {
-  const [taken, setTaken] = useState<TakenTills>(new Set());
-
-  useEffect(() => {
-    if (!active) return;
-    let cancelled = false;
-    fetchShiftsToday(UserRole.Cashier)
-      .then((shifts) => {
-        if (cancelled) return;
-        const today = localDateString(new Date());
-        setTaken(
-          new Set(
-            shifts
-              .filter(
-                (s) =>
-                  s.businessDate === today &&
-                  s.tillNumber !== null &&
-                  s.slotNumber !== null,
-              )
-              .map((s) =>
-                tillKey(s.tillNumber as number, s.slotNumber as number),
-              ),
-          ),
-        );
-      })
-      .catch(() => {});
-    return () => {
-      cancelled = true;
-    };
-  }, [active]);
-
-  return taken;
 }
 
 // For roles whose last step saves nothing yet: closes the shift, then leaves the

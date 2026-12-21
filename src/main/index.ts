@@ -8,6 +8,8 @@ import { registerOutboxIpc } from './outbox/ipc';
 import { Credentials } from './auth/credentials';
 import { DeviceCache } from './cache/deviceCache';
 import { registerCacheIpc } from './cache/ipc';
+import { DeviceSettings } from './device/deviceSettings';
+import { registerDeviceIpc } from './device/ipc';
 import { registerShiftsIpc } from './shifts/ipc';
 import { LocalShifts } from './shifts/localShifts';
 import { readSyncConfig } from './sync/config';
@@ -23,7 +25,7 @@ function createWindow(): void {
   const mainWindow = new BrowserWindow({
     width: 1640,
     height: 1200,
-    fullscreen: true,
+    fullscreen: !is.dev,
     show: false,
     autoHideMenuBar: true,
     ...(process.platform === 'linux' ? { icon } : {}),
@@ -73,6 +75,7 @@ app
     registerOutboxIpc(outbox);
     registerShiftsIpc(new LocalShifts(db, outbox));
     registerCacheIpc(new DeviceCache(db));
+    registerDeviceIpc(new DeviceSettings(db));
 
     // Sends the queued writes whenever the server can be reached, whichever screen is open.
     const config = readSyncConfig({

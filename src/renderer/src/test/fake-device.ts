@@ -1,5 +1,6 @@
 import { vi } from 'vitest';
 import type {
+  DeviceKind,
   FinishShiftInput,
   LocalShift,
   SaveDayInput,
@@ -40,6 +41,9 @@ export interface FakeDevice {
 /** Stands in for the preload API: the only thing mocked in component tests is the boundary to the main process. */
 export function installFakeDevice(
   openShift: LocalShift | null = null,
+  till: number | null = 1,
+  // Defaults to a till when it has a number, and to not set up when it has none.
+  kind: DeviceKind | null = till === null ? null : 'till',
 ): FakeDevice {
   const finished: FinishShiftInput[] = [];
   const savedDays: SaveDayInput[] = [];
@@ -63,6 +67,15 @@ export function installFakeDevice(
     cache: {
       get: vi.fn(() => Promise.resolve(null)),
       put: vi.fn(() => Promise.resolve()),
+    },
+    device: {
+      getKind: vi.fn(() => Promise.resolve(kind)),
+      markNotATill: vi.fn(() => Promise.resolve()),
+      getId: vi.fn(() =>
+        Promise.resolve('3f2b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a90'),
+      ),
+      getTill: vi.fn(() => Promise.resolve(till)),
+      setTill: vi.fn(() => Promise.resolve()),
     },
     credentials: {
       remember: vi.fn(() => Promise.resolve()),

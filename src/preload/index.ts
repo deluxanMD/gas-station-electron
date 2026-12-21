@@ -4,6 +4,7 @@ import { IpcChannel } from '../shared/ipc';
 import type {
   CacheApi,
   CredentialsApi,
+  DeviceApi,
   OutboxApi,
   SessionApi,
   ShiftsApi,
@@ -65,7 +66,16 @@ const cache: CacheApi = {
   put: (key, value) => ipcRenderer.invoke(IpcChannel.CachePut, key, value),
 };
 
-const api = { outbox, session, sync, shifts, credentials, cache };
+const device: DeviceApi = {
+  getKind: () => ipcRenderer.invoke(IpcChannel.DeviceGetKind),
+  markNotATill: () => ipcRenderer.invoke(IpcChannel.DeviceMarkNotATill),
+  getId: () => ipcRenderer.invoke(IpcChannel.DeviceGetId),
+  getTill: () => ipcRenderer.invoke(IpcChannel.DeviceGetTill),
+  setTill: (tillNumber) =>
+    ipcRenderer.invoke(IpcChannel.DeviceSetTill, tillNumber),
+};
+
+const api = { outbox, session, sync, shifts, credentials, cache, device };
 
 // Use `contextBridge` APIs to expose Electron APIs to
 // renderer only if context isolation is enabled, otherwise

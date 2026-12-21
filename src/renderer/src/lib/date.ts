@@ -11,3 +11,10 @@ export function localDayRange(date: Date): { from: string; to: string } {
   const to = new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1);
   return { from: from.toISOString(), to: to.toISOString() };
 }
+
+/** The same time of day `days` calendar days later, in the device's local time. */
+export function addDays(date: Date, days: number): Date {
+  const later = new Date(date);
+  later.setDate(later.getDate() + days);
+  return later;
+}

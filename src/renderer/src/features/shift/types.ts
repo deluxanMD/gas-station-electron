@@ -1,4 +1,4 @@
-import type { LocalShift, ShiftTill } from '@/lib/ipc';
+import type { LocalShift } from '@/lib/ipc';
 
 // A shift as this device knows it; `id` is null until the server has confirmed the start.
 export type Shift = LocalShift;
@@ -42,7 +42,8 @@ export interface ReviewShift {
 export type CurrentShift =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'none' }
+  // `reason` says why none was started.
+  | { status: 'none'; reason?: string }
   | { status: 'open'; shift: Shift };
 
 export interface ShiftStoreState {
@@ -50,14 +51,8 @@ export interface ShiftStoreState {
   setCurrent: (current: CurrentShift) => void;
 }
 
-export interface UseStartShift {
-  start: (till: ShiftTill) => void;
-  starting: boolean;
-  error: string | null;
-}
-
-// Which till and slot of today already have a shift, as "till-slot", so the cashier can pick a free one.
-export type TakenTills = ReadonlySet<string>;
+export type ShiftStart =
+  { status: 'started'; shift: Shift } | { status: 'blocked'; reason: string };
 
 export interface UseFinishShift {
   finish: () => void;

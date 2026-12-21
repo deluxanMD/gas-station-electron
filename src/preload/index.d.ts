@@ -2,6 +2,7 @@ import type { ElectronAPI } from '@electron-toolkit/preload';
 import type {
   CacheApi,
   CredentialsApi,
+  DeviceApi,
   OutboxApi,
   SessionApi,
   ShiftsApi,
@@ -18,6 +19,7 @@ declare global {
       shifts: ShiftsApi;
       credentials: CredentialsApi;
       cache: CacheApi;
+      device: DeviceApi;
     };
   }
 }
