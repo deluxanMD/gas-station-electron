@@ -33,9 +33,9 @@ export function useLottoReportsForm({
 
   useFormDraft(form, (values) => setDraft('lottoReports', values), showErrors);
 
-  // Coming back to the step keeps the figures it was loaded with; otherwise they are loaded. Without them the day
-  // cannot be posted (the final check says so) rather than posting a wrong Net.
-  const hasSaved = savedPreviousDay !== null;
+  // The figures are read again each time the step opens, so a newer day-end slip is never hidden behind an older
+  // copy kept in the draft. The kept copy is shown meanwhile and stays if the server cannot be reached. Without any
+  // figures the day cannot be posted (the final check says so) rather than posting a wrong Net.
   const [previousDayStatus, setPreviousDayStatus] = useState<PreviousDayStatus>(
     savedPreviousDay
       ? { status: 'ready', amounts: savedPreviousDay }
@@ -43,7 +43,6 @@ export function useLottoReportsForm({
   );
   const [attempt, setAttempt] = useState(0);
   useEffect(() => {
-    if (hasSaved) return;
     let cancelled = false;
     const load = async (): Promise<void> => {
       try {
@@ -53,7 +52,9 @@ export function useLottoReportsForm({
         setPreviousDayStatus({ status: 'ready', amounts });
         setLottoPreviousDay(amounts);
       } catch (error) {
-        if (cancelled) return;
+        if (cancelled || useManagerShiftStore.getState().lottoPreviousDay) {
+          return;
+        }
         setPreviousDayStatus({
           status: 'error',
           message:
@@ -67,7 +68,7 @@ export function useLottoReportsForm({
     return () => {
       cancelled = true;
     };
-  }, [attempt, hasSaved, setLottoPreviousDay]);
+  }, [attempt, setLottoPreviousDay]);
 
   const retryPreviousDay = (): void => {
     setPreviousDayStatus({ status: 'loading' });
