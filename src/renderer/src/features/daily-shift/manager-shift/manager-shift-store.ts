@@ -52,6 +52,17 @@ export const useManagerShiftStore = create<ManagerShiftState>()(
       name: MANAGER_DRAFT_NAME,
       storage: createJSONStorage(() => draftStorage),
       skipHydration: true,
+      // Version 1 changed what the Lotto Reports step keeps; an older copy of it cannot be read.
+      version: 1,
+      migrate: (saved) => {
+        const state = saved as ManagerShiftState;
+        return {
+          ...state,
+          drafts: { ...state.drafts, lottoReports: null },
+          lottoPreviousDay: null,
+          lottoReports: null,
+        };
+      },
       partialize: ({
         drafts,
         lottoPreviousDay,

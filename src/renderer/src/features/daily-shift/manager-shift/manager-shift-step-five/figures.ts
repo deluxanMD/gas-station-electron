@@ -1,11 +1,13 @@
 import type {
-  LottoInputRow,
   LottoReconciliationData,
   LottoReportsData,
   ScratchTicketsData,
 } from '@/features/daily-shift/manager-shift/types';
-import { LOTTO_INPUT_ROWS } from '@/features/daily-shift/manager-shift/manager-shift-step-four/constants';
-import { calculateColumn } from '@/features/daily-shift/manager-shift/manager-shift-step-four/calculate';
+import {
+  calculateColumn,
+  netInputs,
+  ZERO_INPUTS,
+} from '@/features/daily-shift/manager-shift/manager-shift-step-four/calculate';
 import {
   isValidAmount,
   isValidSignedAmount,
@@ -27,19 +29,6 @@ function toSignedCents(value: string): number {
   return isValidSignedAmount(trimmed) ? parseSignedAmountToCents(trimmed) : 0;
 }
 
-function netInputs(
-  lottoReports: LottoReportsData | null,
-): Record<LottoInputRow, number> {
-  const dayEnd = lottoReports?.columns.dayEnd;
-  const previousDay = lottoReports?.previousDay;
-  return Object.fromEntries(
-    LOTTO_INPUT_ROWS.map((key) => [
-      key,
-      (dayEnd?.[key] ?? 0) - (previousDay?.[key] ?? 0),
-    ]),
-  ) as Record<LottoInputRow, number>;
-}
-
 // Derived from the scratch tickets and lotto reports plus the manager's entries. Works on unchecked text (an entry that
 // is not an amount counts as 0), so the figures show while typing and before the final check.
 export function calculateFigures(
@@ -50,9 +39,17 @@ export function calculateFigures(
     'bullock' | 'bullPayouts' | 'bullLottoWinner' | 'cashNet'
   >,
 ): LottoReconciliationFigures {
-  // The lotto reports' net figures: the day-end slip less the previous day's.
+  // The lotto reports' net figures: full days plus the day-end slip, less the last report's.
   // A missing report counts as 0 throughout.
-  const net = calculateColumn(netInputs(lottoReports));
+  const net = calculateColumn(
+    lottoReports
+      ? netInputs(
+          lottoReports.dayEnd,
+          lottoReports.fullDays,
+          lottoReports.previousDay.amounts,
+        )
+      : ZERO_INPUTS,
+  );
 
   // Sold at the terminals: instant tickets plus on-line, sports and gift card sales.
   const instant = scratchTickets?.totalAmountCents ?? 0;

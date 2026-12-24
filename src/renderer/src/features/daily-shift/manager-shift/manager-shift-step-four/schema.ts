@@ -7,19 +7,12 @@ const cell = z
   .trim()
   .refine((v) => v === '' || isValidAmount(v), 'Enter an amount like 125.50');
 
-const slipRow = z.object({ yesterday: cell, fullDay: cell, dayEnd: cell });
+// `days` is keyed by date, so a figure stays with its day when the day-end date changes.
+const slipRow = z.object({ dayEnd: cell, days: z.record(z.string(), cell) });
 
 export const lottoReportsSchema = z.object({
-  dates: z.object({
-    yesterday: z.string(),
-    fullDay: z.string(),
-    dayEnd: z.string(),
-  }),
-  reportTimes: z.object({
-    yesterday: z.string(),
-    fullDay: z.string(),
-    dayEnd: z.string(),
-  }),
+  // As a datetime-local input gives it; the next report counts its days from here.
+  dayEndAt: z.string().min(1, 'Enter the Last OLG Report Date & Time'),
   rows: z.object({
     onlineNetSales: slipRow,
     onlineCashRedem: slipRow,

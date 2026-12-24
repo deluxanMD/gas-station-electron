@@ -2,8 +2,8 @@ import type { FormEvent } from 'react';
 import type { UseFormReturn } from 'react-hook-form';
 import type { z } from 'zod';
 import type {
-  LottoColumn,
   LottoInputRow,
+  LottoPreviousDay,
 } from '@/features/daily-shift/manager-shift/types';
 import type { lottoReportsSchema } from './schema';
 
@@ -13,13 +13,6 @@ export type LottoReportsValues = z.infer<typeof lottoReportsSchema>;
 export interface LottoReportsProps {
   formId: string;
   onNext: () => void;
-}
-
-export interface LottoColumnConfig {
-  id: LottoColumn;
-  heading: string;
-  // Used in input labels, e.g. "Sports Cash Redem - Day end".
-  shortName: string;
 }
 
 export type LottoSubtotalRow =
@@ -57,30 +50,37 @@ export interface LottoReportRequest {
   slips: LottoSlipRequest[];
 }
 
-export interface LottoDayEndSlip {
-  amounts: Record<LottoInputRow, number>;
-}
-
 export interface LatestLottoDayEndResponse {
-  data: LottoDayEndSlip | null;
+  data: LottoPreviousDay | null;
 }
 
 // The previous day's figures come from the API and cannot be typed.
 export type PreviousDayStatus =
   | { status: 'loading' }
   | { status: 'error'; message: string }
-  | { status: 'ready'; amounts: Record<LottoInputRow, number> };
+  | { status: 'ready'; previousDay: LottoPreviousDay };
 
 export interface UseLottoReportsFormOptions {
   onNext: () => void;
 }
 
+export interface LottoCalculation {
+  // The days that get a full-day column, oldest first.
+  dates: string[];
+  days: Record<string, LottoCalculated>;
+  previousDay: LottoCalculated;
+  dayEnd: LottoCalculated;
+  net: LottoCalculated;
+}
+
 export interface UseLottoReportsFormReturn {
   form: UseFormReturn<LottoReportsValues>;
   handleSubmit: (event: FormEvent<HTMLFormElement>) => void;
-  calculated: Record<LottoColumn, LottoCalculated>;
-  previousDay: LottoCalculated;
-  net: LottoCalculated;
+  calculation: LottoCalculation;
+  // The last report's date and time, once loaded.
+  lastReport: LottoPreviousDay | null;
+  // Why the period cannot be worked out, shown under the date and time field.
+  periodError: string | null;
   previousDayStatus: PreviousDayStatus;
   retryPreviousDay: () => void;
 }

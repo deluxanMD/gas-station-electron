@@ -42,6 +42,9 @@ async function openReconciliationStep(
   await page.getByRole('button', { name: 'Next' }).click();
 
   await page
+    .getByLabelText('Last OLG Report Date & Time')
+    .fill('2026-12-23T22:00');
+  await page
     .getByLabelText('On-Line Products Net Sales - Day end')
     .fill('1000');
   await page
@@ -216,11 +219,9 @@ describe('Lotto Reconciliation window (real browser)', () => {
     expect(lotto).not.toHaveProperty('shiftClientId');
     expect(lotto.slips.map((slip) => slip.slipType)).toEqual([
       'PREVIOUS_DAY',
-      'YESTERDAY',
-      'FULL_DAY',
       'DAY_END',
     ]);
-    expect(lotto.slips[3].amounts.onlineNetSales).toBe(100_000);
+    expect(lotto.slips[1].amounts.onlineNetSales).toBe(100_000);
     expect(savedBody('lotto-reconciliations')).toEqual({
       businessDate: scratch.businessDate,
       userId: 3,

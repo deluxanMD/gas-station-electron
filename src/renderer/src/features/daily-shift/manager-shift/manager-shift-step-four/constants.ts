@@ -1,38 +1,15 @@
-import type {
-  LottoColumn,
-  LottoInputRow,
-} from '@/features/daily-shift/manager-shift/types';
-import type {
-  LottoColumnConfig,
-  LottoReportsValues,
-  LottoSection,
-} from './types';
+import type { LottoInputRow } from '@/features/daily-shift/manager-shift/types';
+import type { LottoReportsValues, LottoSection } from './types';
 
 // Slip names the API stores a report under.
 export const LOTTO_SLIP_TYPE = {
   previousDay: 'PREVIOUS_DAY',
-  yesterday: 'YESTERDAY',
   fullDay: 'FULL_DAY',
   dayEnd: 'DAY_END',
 } as const;
 
-export const LOTTO_COLUMNS: readonly LottoColumnConfig[] = [
-  {
-    id: 'yesterday',
-    heading: 'Daily Sales Report (yesterday)',
-    shortName: 'Yesterday report',
-  },
-  {
-    id: 'fullDay',
-    heading: 'Daily Sales Report for Any Full Day',
-    shortName: 'Full day report',
-  },
-  {
-    id: 'dayEnd',
-    heading: 'Today Daily Sales (day of day end)',
-    shortName: 'Day end',
-  },
-];
+// Longest period given full-day columns; more is taken as a mistyped date.
+export const MAX_FULL_DAYS = 31;
 
 // Rows in sketch order. `input` rows are typed from the slips; `subtotal` rows
 // are calculated (see calculateColumn in calculate.ts).
@@ -108,31 +85,26 @@ export const LOTTO_INPUT_ROWS: readonly LottoInputRow[] =
     rows.flatMap((row) => (row.kind === 'input' ? [row.key] : [])),
   );
 
-const EMPTY_COLUMN: Record<LottoColumn, string> = {
-  yesterday: '',
-  fullDay: '',
-  dayEnd: '',
-};
+const EMPTY_ROW = { dayEnd: '', days: {} };
 
 export const EMPTY_LOTTO_REPORTS: LottoReportsValues = {
-  dates: EMPTY_COLUMN,
-  reportTimes: EMPTY_COLUMN,
+  dayEndAt: '',
   rows: {
-    onlineNetSales: EMPTY_COLUMN,
-    onlineCashRedem: EMPTY_COLUMN,
-    sportsProline: EMPTY_COLUMN,
-    sportsPools: EMPTY_COLUMN,
-    sportsVoids: EMPTY_COLUMN,
-    sportsCashRedem: EMPTY_COLUMN,
-    instantCashRedem: EMPTY_COLUMN,
-    giftSales: EMPTY_COLUMN,
-    giftVoids: EMPTY_COLUMN,
-    giftCashOut: EMPTY_COLUMN,
-    decliningBalance: EMPTY_COLUMN,
-    declinedOffer: EMPTY_COLUMN,
-    netPromotion: EMPTY_COLUMN,
-    freeOnline: EMPTY_COLUMN,
-    freeInstant: EMPTY_COLUMN,
-    activations: EMPTY_COLUMN,
+    onlineNetSales: EMPTY_ROW,
+    onlineCashRedem: EMPTY_ROW,
+    sportsProline: EMPTY_ROW,
+    sportsPools: EMPTY_ROW,
+    sportsVoids: EMPTY_ROW,
+    sportsCashRedem: EMPTY_ROW,
+    instantCashRedem: EMPTY_ROW,
+    giftSales: EMPTY_ROW,
+    giftVoids: EMPTY_ROW,
+    giftCashOut: EMPTY_ROW,
+    decliningBalance: EMPTY_ROW,
+    declinedOffer: EMPTY_ROW,
+    netPromotion: EMPTY_ROW,
+    freeOnline: EMPTY_ROW,
+    freeInstant: EMPTY_ROW,
+    activations: EMPTY_ROW,
   },
 };

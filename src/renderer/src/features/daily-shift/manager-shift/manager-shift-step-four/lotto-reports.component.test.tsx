@@ -62,23 +62,39 @@ describe('Lotto Reports window (real browser)', () => {
     await expect.element(page.getByText('Step 5 of 5')).toBeVisible();
   });
 
-  it('saves a time of report for each slip column', async () => {
-    await openLottoStep();
-    await page
-      .getByLabelText('Time of Report - Yesterday report')
-      .fill('06:30');
-    await page.getByLabelText('Time of Report - Full day report').fill('07:45');
-    await page.getByLabelText('Time of Report - Day end').fill('23:15');
-    await page.getByRole('button', { name: 'Next' }).click();
-
-    await expect.element(page.getByText('Step 5 of 5')).toBeVisible();
-    expect(
-      useManagerShiftStore.getState().drafts.lottoReports?.reportTimes,
-    ).toEqual({
-      yesterday: '06:30',
-      fullDay: '07:45',
-      dayEnd: '23:15',
+  it('adds a full day column for each midnight since the last report', async () => {
+    const amounts = Object.fromEntries(
+      LOTTO_INPUT_ROWS.map((key) => [key, 0]),
+    ) as Record<string, number>;
+    amounts.onlineNetSales = 30_000;
+    await openLottoStep({
+      lottoLatest: Response.json({
+        data: { amounts, reportDate: '2026-12-20', reportTime: '22:00' },
+      }),
     });
+    await expect
+      .element(page.getByTestId('lotto-last-date'))
+      .toHaveTextContent('2026-12-20');
+
+    await page
+      .getByLabelText('Last OLG Report Date & Time')
+      .fill('2026-12-22T21:00');
+    await page
+      .getByLabelText('On-Line Products Net Sales - 2026-12-20')
+      .fill('500');
+    await page
+      .getByLabelText('On-Line Products Net Sales - 2026-12-21')
+      .fill('400');
+    await page
+      .getByLabelText('On-Line Products Net Sales - Day end')
+      .fill('100');
+
+    await expect
+      .element(page.getByTestId('lotto-day-end-date'))
+      .toHaveTextContent('2026-12-22');
+    await expect
+      .element(page.getByTestId('lotto-net-netOnline'))
+      .toHaveTextContent('700.00');
   });
 
   it('flags a malformed amount only when posting', async () => {
@@ -125,7 +141,9 @@ describe('Lotto Reports window (real browser)', () => {
     ) as Record<string, number>;
     amounts.onlineNetSales = 50_000;
     await openLottoStep({
-      lottoLatest: Response.json({ data: { amounts } }),
+      lottoLatest: Response.json({
+        data: { amounts, reportDate: null, reportTime: null },
+      }),
     });
 
     await page

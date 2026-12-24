@@ -4,6 +4,7 @@ import {
   FormControl,
   FormField,
   FormItem,
+  FormLabel,
   FormMessage,
 } from '@/components/ui/form';
 import { Button } from '@/components/ui/button';
@@ -17,7 +18,7 @@ import {
   TableRow,
 } from '@/components/ui/table';
 import { formatCentsAsAmount } from '@/lib/money';
-import { LOTTO_COLUMNS, LOTTO_SECTIONS } from './constants';
+import { LOTTO_SECTIONS } from './constants';
 import { useLottoReportsForm } from './hooks';
 import type { LottoReportsProps } from './types';
 
@@ -30,12 +31,18 @@ export function LottoReports({
   const {
     form,
     handleSubmit,
-    calculated,
-    previousDay,
-    net,
+    calculation,
+    lastReport,
+    periodError,
     previousDayStatus,
     retryPreviousDay,
   } = useLottoReportsForm({ onNext });
+  const { dates, days, previousDay, dayEnd, net } = calculation;
+  const dayEndAt = form.watch('dayEndAt');
+  // Empty until entered.
+  const [dayEndDate = '', dayEndTime = ''] = dayEndAt.split('T');
+  // Label column, last report, one per full day, day end, Net.
+  const columnCount = dates.length + 4;
 
   return (
     <Form {...form}>
@@ -50,77 +57,86 @@ export function LottoReports({
             </Button>
           </div>
         ) : null}
+        <FormField
+          control={form.control}
+          name="dayEndAt"
+          render={({ field }) => (
+            <FormItem className="mb-4 max-w-xs">
+              <FormLabel>Last OLG Report Date &amp; Time</FormLabel>
+              <FormControl>
+                <Input type="datetime-local" {...field} />
+              </FormControl>
+              <FormMessage />
+            </FormItem>
+          )}
+        />
+        {periodError ? (
+          <p role="alert" className="mb-2 text-sm text-destructive">
+            {periodError}
+          </p>
+        ) : null}
         <p className="mb-2 text-center font-medium">From OLG Slips</p>
         <div className="rounded-md border border-border">
-          <Table className="min-w-[56rem]">
+          <Table className="min-w-[40rem]">
             <TableHeader>
               <TableRow>
                 <TableHead />
                 <TableHead className="whitespace-normal">
                   Today Daily Sales (yesterday)
                 </TableHead>
-                {LOTTO_COLUMNS.map(({ id, heading }) => (
-                  <TableHead key={id} className="whitespace-normal">
-                    {heading}
+                {dates.map((date) => (
+                  <TableHead key={date} className="min-w-36 whitespace-normal">
+                    Daily Sales Report for Full Day
                   </TableHead>
                 ))}
+                <TableHead className="min-w-36 whitespace-normal">
+                  Today Daily Sales (day of day end)
+                </TableHead>
                 <TableHead className="text-right">Net</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               <TableRow>
                 <TableCell className="font-medium">Date</TableCell>
-                <TableCell className={NUMBER_CELL}>—</TableCell>
-                {LOTTO_COLUMNS.map(({ id, shortName }) => (
-                  <TableCell key={id}>
-                    <FormField
-                      control={form.control}
-                      name={`dates.${id}`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              type="date"
-                              aria-label={`Date - ${shortName}`}
-                              {...field}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
+                <TableCell
+                  className={NUMBER_CELL}
+                  data-testid="lotto-last-date"
+                >
+                  {lastReport?.reportDate ?? '—'}
+                </TableCell>
+                {dates.map((date) => (
+                  <TableCell key={date} className={NUMBER_CELL}>
+                    {date}
                   </TableCell>
                 ))}
+                <TableCell
+                  className={NUMBER_CELL}
+                  data-testid="lotto-day-end-date"
+                >
+                  {dayEndDate || '—'}
+                </TableCell>
                 <TableCell />
               </TableRow>
               <TableRow>
                 <TableCell className="font-medium">Time of Report</TableCell>
-                <TableCell className={NUMBER_CELL}>—</TableCell>
-                {LOTTO_COLUMNS.map(({ id, shortName }) => (
-                  <TableCell key={id}>
-                    <FormField
-                      control={form.control}
-                      name={`reportTimes.${id}`}
-                      render={({ field }) => (
-                        <FormItem>
-                          <FormControl>
-                            <Input
-                              type="time"
-                              aria-label={`Time of Report - ${shortName}`}
-                              {...field}
-                            />
-                          </FormControl>
-                        </FormItem>
-                      )}
-                    />
+                <TableCell className={NUMBER_CELL}>
+                  {lastReport?.reportTime ?? '—'}
+                </TableCell>
+                {dates.map((date) => (
+                  <TableCell key={date} className={NUMBER_CELL}>
+                    —
                   </TableCell>
                 ))}
+                <TableCell className={NUMBER_CELL}>
+                  {dayEndTime || '—'}
+                </TableCell>
                 <TableCell />
               </TableRow>
 
               {LOTTO_SECTIONS.map((section) => (
                 <Fragment key={section.title}>
                   <TableRow className="bg-muted/50">
-                    <TableCell colSpan={6} className="font-bold">
+                    <TableCell colSpan={columnCount} className="font-bold">
                       {section.title}
                     </TableCell>
                   </TableRow>
@@ -134,12 +150,20 @@ export function LottoReports({
                         <TableCell className={NUMBER_CELL}>
                           {formatCentsAsAmount(previousDay[row.key])}
                         </TableCell>
-                        {LOTTO_COLUMNS.map(({ id, shortName }) =>
-                          row.kind === 'input' ? (
-                            <TableCell key={id}>
+                        {[...dates, null].map((date) => {
+                          // A null date is the day-end column.
+                          const column = date ?? 'dayEnd';
+                          const shortName = date ?? 'Day end';
+                          return row.kind === 'input' ? (
+                            <TableCell key={column}>
                               <FormField
                                 control={form.control}
-                                name={`rows.${row.key}.${id}`}
+                                name={
+                                  date
+                                    ? `rows.${row.key}.days.${date}`
+                                    : `rows.${row.key}.dayEnd`
+                                }
+                                defaultValue=""
                                 render={({ field }) => (
                                   <FormItem>
                                     <FormControl>
@@ -158,14 +182,16 @@ export function LottoReports({
                             </TableCell>
                           ) : (
                             <TableCell
-                              key={id}
+                              key={column}
                               className={`${NUMBER_CELL} font-bold`}
-                              data-testid={`lotto-${id}-${row.key}`}
+                              data-testid={`lotto-${column}-${row.key}`}
                             >
-                              {formatCentsAsAmount(calculated[id][row.key])}
+                              {formatCentsAsAmount(
+                                (date ? days[date] : dayEnd)[row.key],
+                              )}
                             </TableCell>
-                          ),
-                        )}
+                          );
+                        })}
                         <TableCell
                           className={`${NUMBER_CELL} font-bold`}
                           data-testid={`lotto-net-${row.key}`}
