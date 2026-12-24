@@ -40,7 +40,9 @@ async function openReport(fuelVariance?: Response): Promise<void> {
   stubShiftApi({ fuelVariance });
   seedOpenShift();
   await render(<DailyShiftScreen onExit={() => {}} />);
-  await page.getByRole('radio', { name: /Shift 1/ }).click();
+  await expect
+    .element(page.getByRole('button', { name: 'View Shift 1' }))
+    .toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
 }
@@ -51,7 +53,7 @@ describe('Greenbook Variance Report in the supervisor flow (real browser)', () =
     resetShiftStore();
     useAuthStore.getState().signOut();
     useSupervisorShiftStore.setState({
-      selectedSlot: null,
+      reviewedShifts: [],
       selectedShiftIds: [],
       drafts: { fuelDelivery: null, fuelDips: null },
       showErrors: false,
@@ -99,7 +101,7 @@ describe('Greenbook Variance Report in the supervisor flow (real browser)', () =
     await expect.element(flag).toBeVisible();
     const text = flag.element().textContent;
     expect(text).toContain('1 shift has not submitted fuel');
-    expect(text).toContain('Slot 3, Till 2 (cashier2, still open)');
+    expect(text).toContain('Till 2 (cashier2, still open)');
     expect(
       page.getByTestId('dip-2026-11-08-missing-fuel').elements(),
     ).toHaveLength(0);

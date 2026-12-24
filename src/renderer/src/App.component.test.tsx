@@ -3,8 +3,7 @@ import { page } from 'vitest/browser';
 import { render } from 'vitest-browser-react';
 import App from '@/App';
 import { AUTH_STORAGE_KEY, useAuthStore } from '@/features/auth/auth-store';
-import { START_BLOCKED, wrongTill } from '@/features/shift/constants';
-import { localDateString } from '@/lib/date';
+import { START_BLOCKED } from '@/features/shift/constants';
 import { installFakeDevice, uninstallFakeDevice } from '@/test/fake-device';
 
 function encodePart(value: object): string {
@@ -24,6 +23,7 @@ const OPEN_SHIFT = {
   endTime: null,
   tillNumber: 1,
   slotNumber: 1,
+  assignedTill: null,
   businessDate: '2026-11-09',
 };
 
@@ -31,43 +31,17 @@ const OPEN_SHIFT = {
 function stubApi(
   currentShift: typeof OPEN_SHIFT | null = null,
   role = 'MANAGER',
-  // The cashier's assignments today, as [till, slot].
-  assigned: [number, number][] = [],
   till: number | null = 1,
-  // Whether the server lets a cashier with no roster take this till for the current slot.
-  claimable = true,
 ): void {
   installFakeDevice(currentShift, till);
-  let claimed: [number, number] | null = null;
   vi.stubGlobal(
     'fetch',
-    vi.fn((input: string, init?: RequestInit) => {
+    vi.fn((input: string) => {
       const url = String(input);
       let data: object | null = {};
-      if (url.includes('/shift-assignments/claim')) {
-        if (!claimable)
-          return Promise.resolve(
-            Response.json({ message: 'taken' }, { status: 409 }),
-          );
-        const body = JSON.parse(String(init?.body)) as {
-          tillNumber: number;
-          slotNumber: number;
-        };
-        claimed = [body.tillNumber, body.slotNumber];
-        data = null;
-      } else if (url.includes('/auth/login'))
+      if (url.includes('/auth/login'))
         data = { token: makeToken(role), refreshToken: 'r', id: 4 };
       else if (url.includes('/shifts/current')) data = null;
-      else if (url.includes('/shift-assignments'))
-        data = [...assigned, ...(claimed ? [claimed] : [])].map(
-          ([tillNumber, slotNumber]) => ({
-            businessDate: localDateString(new Date()),
-            tillNumber,
-            slotNumber,
-            userId: 4,
-            userName: 'station1',
-          }),
-        );
       else if (url.includes('/shifts?')) data = [];
       return Promise.resolve(Response.json({ data }));
     }),
@@ -190,52 +164,18 @@ describe('App navigation (real browser)', () => {
     await expect.element(page.getByText('Welcome, station1')).toBeVisible();
   });
 
-  it('starts the assigned shift on this till as soon as a cashier signs in', async () => {
-    stubApi(null, 'CASHIER', [[1, 2]]);
-    await render(<App />);
-
-    await submitCredentials();
-
-    await expect.element(page.getByText(/Till 1, slot 2/)).toBeVisible();
-    expect(window.api.shifts.start).toHaveBeenCalledWith(
-      4,
-      { tillNumber: 1, slotNumber: 2 },
-      { userName: 'station1', role: 'CASHIER' },
-    );
-  });
-
-  it('keeps a cashier off a till that is not the one they were given', async () => {
-    stubApi(null, 'CASHIER', [[3, 2]]);
-    await render(<App />);
-
-    await submitCredentials();
-
-    await expect.element(page.getByText(wrongTill(3, 1))).toBeVisible();
-    expect(window.api.shifts.start).not.toHaveBeenCalled();
-  });
-
-  it('puts a cashier with no slot today on this till and starts their shift', async () => {
+  it('starts a shift on this till, with no slot, as soon as a cashier signs in', async () => {
     stubApi(null, 'CASHIER');
     await render(<App />);
 
     await submitCredentials();
 
-    await expect.element(page.getByText(/Till 1, slot/)).toBeVisible();
+    await expect.element(page.getByText(/Till 1 ·/)).toBeVisible();
     expect(window.api.shifts.start).toHaveBeenCalledWith(
       4,
-      expect.objectContaining({ tillNumber: 1 }),
+      { tillNumber: 1 },
       { userName: 'station1', role: 'CASHIER' },
     );
-  });
-
-  it('starts nothing when the till is already taken for the slot', async () => {
-    stubApi(null, 'CASHIER', [], 1, false);
-    await render(<App />);
-
-    await submitCredentials();
-
-    await expect.element(page.getByText(START_BLOCKED.taken)).toBeVisible();
-    expect(window.api.shifts.start).not.toHaveBeenCalled();
   });
 
   it('starts nothing for a cashier on a computer that is not a till', async () => {
@@ -261,7 +201,7 @@ describe('App navigation (real browser)', () => {
   });
 
   it('starts nothing until this computer has a till number', async () => {
-    stubApi(null, 'CASHIER', [[1, 2]], null);
+    stubApi(null, 'CASHIER', null);
     await render(<App />);
 
     await submitCredentials();
@@ -271,7 +211,7 @@ describe('App navigation (real browser)', () => {
   });
 
   it('sends a user without an open shift away from the daily shift page', async () => {
-    stubApi(null, 'CASHIER', [], 1, false);
+    stubApi(null, 'CASHIER', null);
     saveSession('CASHIER');
     await useAuthStore.persist.rehydrate();
     window.location.hash = '#/daily-shift';

@@ -33,6 +33,9 @@ export function stubManagerShiftApi({
     if (url.endsWith('/shifts/consolidated')) {
       return Promise.resolve(Response.json({ data: CONSOLIDATED }));
     }
+    if (url.endsWith('/tills')) {
+      return Promise.resolve(Response.json({ data: [{ tillNumber: 1 }] }));
+    }
     if (url.includes('/shift-approvals')) {
       return Promise.resolve(Response.json({ data: [] }));
     }

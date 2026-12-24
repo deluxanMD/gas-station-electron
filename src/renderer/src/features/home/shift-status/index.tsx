@@ -39,10 +39,9 @@ export function ShiftStatus({
     case 'open':
       return (
         <span className="text-sm text-sidebar-foreground/80">
-          {current.shift.tillNumber === null ||
-          current.shift.slotNumber === null
+          {current.shift.tillNumber === null
             ? ''
-            : `Till ${current.shift.tillNumber}, slot ${current.shift.slotNumber} · `}
+            : `Till ${current.shift.tillNumber} · `}
           Shift started at {formatDateTime(current.shift.startTime)}
         </span>
       );

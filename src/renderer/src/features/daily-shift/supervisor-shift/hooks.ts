@@ -58,7 +58,7 @@ export function useFinishSupervisorShift(
         buildSupervisorWrites(
           { businessDate: localDateString(new Date()), userId: dbUserId },
           { fuelDelivery, fuelDips },
-          store.selectedSlot,
+          store.reviewedShifts.map((shift) => shift.shiftId),
         ),
       );
     } catch (error_) {

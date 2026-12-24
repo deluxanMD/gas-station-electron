@@ -21,7 +21,7 @@ const renderHome = (): ReturnType<typeof render> =>
 
 const SET_UP = 'Set up this computer';
 const modules = (): ReturnType<typeof page.getByRole> =>
-  page.getByRole('button', { name: 'Shift Roster' });
+  page.getByRole('button', { name: 'Daily Shift' });
 
 describe('Device setup (real browser)', () => {
   afterEach(() => {

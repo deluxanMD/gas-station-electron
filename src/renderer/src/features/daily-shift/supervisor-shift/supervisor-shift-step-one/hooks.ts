@@ -1,16 +1,21 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { localDateString } from '@/lib/date';
 import { UserRole } from '@/features/auth/constants';
 import {
+  assignShiftTill,
   fetchConsolidatedShifts,
   fetchShiftApprovals,
   fetchShiftsToday,
+  fetchTills,
 } from '@/features/shift/api';
 import type { ReviewShift } from '@/features/shift/types';
 import type {
   Approvals,
   AutoReview,
-  ShiftSlot,
+  SubmittedShift,
+  Tills,
   TodayShifts,
+  UseAssignTillsReturn,
   UseAutoReviewOptions,
   UseShiftReviewOptions,
   UseShiftReviewReturn,
@@ -49,12 +54,14 @@ export function useTodayShifts(): UseTodayShiftsReturn {
     };
   }, [attempt]);
 
+  const reload = (): void => setAttempt((n) => n + 1);
+
   const retry = (): void => {
     setToday({ status: 'loading' });
-    setAttempt((n) => n + 1);
+    reload();
   };
 
-  return { today, retry };
+  return { today, retry, reload };
 }
 
 // Reviews every given shift (each is a till) as soon as the list is known, and keeps the result in the store.
@@ -118,111 +125,171 @@ export function useAutoReview({
   };
 }
 
-export const slotKey = (businessDate: string, slotNumber: number): string =>
-  `${businessDate}|${slotNumber}`;
-
-// The day's shifts, one per slot (the tills that worked it together). Shifts made before slots existed have none to
-// belong to and are left out.
-export function groupBySlot(shifts: ReviewShift[]): ShiftSlot[] {
-  const slots = new Map<string, ShiftSlot>();
-  for (const shift of shifts) {
-    if (shift.businessDate === null || shift.slotNumber === null) continue;
-    const key = slotKey(shift.businessDate, shift.slotNumber);
-    const slot = slots.get(key) ?? {
-      key,
-      businessDate: shift.businessDate,
-      slotNumber: shift.slotNumber,
-      shifts: [],
-    };
-    slot.shifts.push(shift);
-    slots.set(key, slot);
-  }
-  return [...slots.values()].sort(
-    (a, b) =>
-      a.businessDate.localeCompare(b.businessDate) ||
-      a.slotNumber - b.slotNumber,
-  );
+// The business day on screen: the latest one with a submission, else today.
+export function businessDayOf(
+  shifts: ReviewShift[],
+  today: string = localDateString(new Date()),
+): string {
+  const dates = shifts
+    .flatMap((s) =>
+      s.endTime === null || s.businessDate === null ? [] : [s.businessDate],
+    )
+    .sort((a, b) => a.localeCompare(b));
+  return dates.at(-1) ?? today;
 }
 
-// Which of the slots are approved. A status that cannot be read does not stop the review.
-export function useShiftApprovals(slots: ShiftSlot[]): Approvals {
-  const dates = slots.map((s) => s.businessDate).sort();
-  const from = dates[0];
-  const to = dates.at(-1);
-  const [loaded, setLoaded] = useState<{
-    range: string;
-    approvals: Approvals;
-  } | null>(null);
-  const range = `${from}..${to}`;
+// Each shift a cashier has submitted on that day is a shift of its own, in the order submitted.
+export function submittedShifts(
+  shifts: ReviewShift[],
+  businessDate: string,
+): SubmittedShift[] {
+  return shifts
+    .filter((s) => s.endTime !== null && s.businessDate === businessDate)
+    .sort((a, b) => (a.endTime as string).localeCompare(b.endTime as string))
+    .map((shift, i) => ({ number: i + 1, shift }));
+}
+
+// Loads the shop's tills.
+export function useTills(): Tills {
+  const [tills, setTills] = useState<Tills>({ status: 'loading' });
 
   useEffect(() => {
-    if (from === undefined || to === undefined) return;
     let cancelled = false;
     const load = async (): Promise<void> => {
-      let approvals: Approvals;
+      let next: Tills;
       try {
-        const list = await fetchShiftApprovals(from, to);
-        approvals = {
-          status: 'ready',
-          byKey: new Map(
-            list.map((a) => [slotKey(a.businessDate, a.slotNumber), a]),
-          ),
+        next = { status: 'ready', numbers: await fetchTills() };
+      } catch (error) {
+        next = {
+          status: 'error',
+          message:
+            error instanceof Error
+              ? error.message
+              : 'Unable to load the tills.',
         };
-      } catch {
-        approvals = { status: 'unavailable' };
       }
-      if (!cancelled) setLoaded({ range, approvals });
+      if (!cancelled) setTills(next);
     };
     void load();
     return () => {
       cancelled = true;
     };
-  }, [from, to, range]);
+  }, []);
 
-  return loaded?.range === range ? loaded.approvals : { status: 'loading' };
+  return tills;
 }
 
-// The supervisor's and manager's first step: today's shifts as cards, one picked at a time, its tills reviewed.
+export function useAssignTills(onAssigned: () => void): UseAssignTillsReturn {
+  const [assigning, setAssigning] = useState(false);
+  const [assignError, setAssignError] = useState<string | null>(null);
+
+  const assign = (shift: ReviewShift, tillNumber: number | null): void => {
+    const { id } = shift;
+    if (assigning || id === null) return;
+    setAssigning(true);
+    setAssignError(null);
+    const save = async (): Promise<void> => {
+      try {
+        await assignShiftTill(id, tillNumber);
+        onAssigned();
+      } catch (error) {
+        setAssignError(
+          error instanceof Error ? error.message : 'Unable to assign the till.',
+        );
+      } finally {
+        setAssigning(false);
+      }
+    };
+    void save();
+  };
+
+  return { assign, assigning, assignError };
+}
+
+// Which of the day's shifts are approved. A status that cannot be read does not stop the review.
+export function useShiftApprovals(businessDate: string): Approvals {
+  const [loaded, setLoaded] = useState<{
+    date: string;
+    approvals: Approvals;
+  } | null>(null);
+
+  useEffect(() => {
+    let cancelled = false;
+    const load = async (): Promise<void> => {
+      let approvals: Approvals;
+      try {
+        const list = await fetchShiftApprovals(businessDate, businessDate);
+        approvals = {
+          status: 'ready',
+          byShiftId: new Map(list.map((a) => [a.shiftId, a])),
+        };
+      } catch {
+        approvals = { status: 'unavailable' };
+      }
+      if (!cancelled) setLoaded({ date: businessDate, approvals });
+    };
+    void load();
+    return () => {
+      cancelled = true;
+    };
+  }, [businessDate]);
+
+  return loaded?.date === businessDate
+    ? loaded.approvals
+    : { status: 'loading' };
+}
+
+// The supervisor's and manager's first step: every submitted shift is given a till, and all of them are reviewed
+// together.
 export function useShiftReview({
   onNext,
-  selectedSlot,
   reviewedIds,
   stored,
-  onSelect,
+  onReviewed,
   save,
 }: UseShiftReviewOptions): UseShiftReviewReturn {
-  const { today, retry } = useTodayShifts();
+  const { today, retry, reload } = useTodayShifts();
   const [error, setError] = useState<string | null>(null);
-  const slots = groupBySlot(today.status === 'ready' ? today.shifts : []);
-  const approvals = useShiftApprovals(slots);
-  const selected =
-    selectedSlot === null
-      ? null
-      : (slots.find(
-          (s) =>
-            s.businessDate === selectedSlot.businessDate &&
-            s.slotNumber === selectedSlot.slotNumber,
-        ) ?? null);
+  const ready = today.status === 'ready';
+  const shifts = today.status === 'ready' ? today.shifts : [];
+  const businessDate = businessDayOf(shifts);
+  const cards = submittedShifts(shifts, businessDate);
+  const assignment = useAssignTills(() => {
+    setError(null);
+    reload();
+  });
+  const tills = useTills();
+  const approvals = useShiftApprovals(businessDate);
+  const assignedCards = cards.filter(
+    ({ shift }) => shift.assignedTill !== null,
+  );
+  const reviewed = assignedCards.flatMap(({ number, shift }) =>
+    shift.id === null ? [] : [{ shiftId: shift.id, businessDate, number }],
+  );
+  const signature = reviewed.map((r) => `${r.shiftId}:${r.number}`).join(',');
+  // The table is independent of the assigning: it covers every submitted shift.
   const review = useAutoReview({
-    shifts: selected?.shifts ?? [],
+    shifts: cards.map((card) => card.shift),
     reviewedIds,
     stored,
     save,
   });
 
-  const select = (slot: ShiftSlot): void => {
-    if (selected?.key === slot.key) return;
-    setError(null);
-    onSelect(
-      { businessDate: slot.businessDate, slotNumber: slot.slotNumber },
-      slot.shifts.map((s) => s.key),
-    );
-  };
+  useEffect(() => {
+    if (!ready) return;
+    onReviewed(reviewed);
+    // `signature` stands for the shifts, which are a new array on every render.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ready, signature]);
 
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
     event.preventDefault();
-    if (!selected) {
-      setError('Select a shift to review before Next.');
+    // A shift still waiting to be sent cannot be given a till yet, so it does not hold up the others.
+    const missing = cards.some(
+      ({ shift }) => shift.id !== null && shift.assignedTill === null,
+    );
+    if (assignedCards.length === 0 || missing) {
+      setError('Assign a till to every shift before Next.');
       return;
     }
     onNext();
@@ -231,10 +298,12 @@ export function useShiftReview({
   return {
     today,
     retry,
-    slots,
+    reload,
+    ...assignment,
+    businessDate,
+    cards,
+    tills,
     approvals,
-    selected,
-    select,
     review,
     error,
     handleSubmit,

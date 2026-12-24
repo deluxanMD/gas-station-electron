@@ -4,19 +4,21 @@ import { useSupervisorShiftStore } from '@/features/daily-shift/supervisor-shift
 import { pendingFromDrafts } from './pending';
 
 export function GreenbookReport(): JSX.Element {
-  const selectedSlot = useSupervisorShiftStore((s) => s.selectedSlot);
+  const businessDate = useSupervisorShiftStore(
+    (s) => s.reviewedShifts[0]?.businessDate,
+  );
   const drafts = useSupervisorShiftStore((s) => s.drafts);
 
-  if (!selectedSlot) {
+  if (!businessDate) {
     return (
       <p className="text-muted-foreground">
-        Select a shift to review in the first step to see its variance report.
+        Assign tills to a shift in the first step to see its variance report.
       </p>
     );
   }
   return (
     <DipVarianceReport
-      businessDate={selectedSlot.businessDate}
+      businessDate={businessDate}
       pending={pendingFromDrafts(drafts)}
     />
   );

@@ -19,15 +19,15 @@ export function useScratchTicketsForm({
 }: UseScratchTicketsFormOptions): UseScratchTicketsFormReturn {
   const setDraft = useManagerShiftStore((s) => s.setDraft);
   const showErrors = useManagerShiftStore((s) => s.showErrors);
-  const selectedSlot = useManagerShiftStore((s) => s.selectedSlot);
+  const lastShift = useManagerShiftStore((s) => s.reviewedShifts.at(-1));
   const visibleBills = useScratchDenominationsStore((s) => s.visible);
   // Open is only prefilled for a fresh form, not over what was typed before.
   const [saved] = useState(
     () => useManagerShiftStore.getState().drafts.scratchTickets,
   );
 
-  // The shift number is the slot picked in step 1; it is never typed, so it always replaces what a draft holds.
-  const shiftNumber = selectedSlot ? String(selectedSlot.slotNumber) : '';
+  // The shift number is the day's last shift with a till, from step 1; it is never typed, so it always replaces what a draft holds.
+  const shiftNumber = lastShift ? String(lastShift.number) : '';
   const [defaultValues] = useState<ScratchTicketsValues>(() => ({
     ...(saved ?? EMPTY_SCRATCH_TICKETS),
     shiftNumber,

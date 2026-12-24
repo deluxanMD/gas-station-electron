@@ -1,5 +1,5 @@
 import type { ComponentType } from 'react';
-import type { ConsolidatedShifts, SlotRef } from '@/features/shift/types';
+import type { ConsolidatedShifts, ReviewedShift } from '@/features/shift/types';
 import type { FuelDeliveryValues } from './supervisor-shift-step-two/types';
 import type { FuelDipsValues } from './supervisor-shift-step-three/types';
 
@@ -93,9 +93,9 @@ export interface SupervisorShiftState {
   // Set once the final check has found something to fix, so each step shows what is wrong in it.
   showErrors: boolean;
   setShowErrors: (showErrors: boolean) => void;
-  // The shift (slot of the day) being reviewed, which the whole flow is for, and the shifts of its tills.
-  selectedSlot: SlotRef | null;
-  setSelectedSlot: (slot: SlotRef | null) => void;
+  // The day's shifts that have tills, which finishing approves, and the submissions assigned to them.
+  reviewedShifts: ReviewedShift[];
+  setReviewedShifts: (shifts: ReviewedShift[]) => void;
   selectedShiftIds: string[];
   setSelectedShiftIds: (ids: string[]) => void;
   consolidated: ConsolidatedShifts | null;

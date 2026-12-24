@@ -10,7 +10,7 @@ import type {
   ServerShift,
   ShiftApproval,
   ShiftWithUser,
-  SlotRef,
+  TillRef,
 } from './types';
 
 // The server's consolidation, whose shift ids are numbers.
@@ -93,7 +93,7 @@ export async function fetchShiftsToday(
       // Finished on this device but the close has not reached the server yet.
       endTime: shift.endTime ?? mine?.endTime ?? null,
       tillNumber: shift.tillNumber,
-      slotNumber: shift.slotNumber,
+      assignedTill: shift.assignedTill,
       businessDate: shift.businessDate,
       onDevice: mine !== undefined,
     };
@@ -109,7 +109,7 @@ export async function fetchShiftsToday(
       startTime: shift.startTime,
       endTime: shift.endTime,
       tillNumber: shift.tillNumber,
-      slotNumber: shift.slotNumber,
+      assignedTill: null,
       businessDate: shift.businessDate,
       onDevice: true,
     });
@@ -193,7 +193,31 @@ export async function fetchConsolidatedShifts(
   );
 }
 
-// The slots approved between two business dates (YYYY-MM-DD, inclusive).
+// Gives a submitted shift its till, or takes it off (`null`). Needs the server: it is not queued.
+export async function assignShiftTill(
+  shiftId: number,
+  tillNumber: number | null,
+): Promise<void> {
+  await apiRequest(
+    `shifts/${shiftId}/till`,
+    { method: 'PUT', body: JSON.stringify({ tillNumber }) },
+    'Unable to assign the till.',
+  );
+}
+
+// The shop's till numbers.
+export async function fetchTills(): Promise<number[]> {
+  return cachedRead('tills', async () => {
+    const body = await apiRequest<ShiftResponse<TillRef[]>>(
+      'tills',
+      undefined,
+      'Unable to load the tills.',
+    );
+    return body.data.map((till) => till.tillNumber);
+  });
+}
+
+// The shifts approved between two business dates (YYYY-MM-DD, inclusive).
 export async function fetchShiftApprovals(
   from: string,
   to: string,
@@ -209,18 +233,14 @@ export async function fetchShiftApprovals(
   });
 }
 
-// The write that marks the slot approved once the day's records are saved; the sync engine sends it with them.
+// The write that marks the shift approved once the day's records are saved; the sync engine sends it with them.
 export function buildShiftApprovalWrite(
-  slot: SlotRef,
+  shiftId: number,
   userId: number,
 ): ShiftWriteInput {
   return {
     entity: 'shift-approval',
     path: 'shift-approvals',
-    payload: {
-      businessDate: slot.businessDate,
-      slotNumber: slot.slotNumber,
-      userId,
-    },
+    payload: { shiftId, userId },
   };
 }

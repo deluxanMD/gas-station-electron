@@ -6,7 +6,6 @@ import { ConfigurationRoute } from './ConfigurationRoute';
 import { HomeRoute } from './HomeRoute';
 import { LoginRoute } from './LoginRoute';
 import { RequireAuth } from './require-auth';
-import { ShiftRosterRoute } from './ShiftRosterRoute';
 import { SyncIssuesRoute } from './SyncIssuesRoute';
 import { RequirePermission } from './require-permission';
 import { ROUTES } from './constants';
@@ -26,13 +25,6 @@ export function AppRouter(): JSX.Element {
               element={<RequirePermission module="daily-shift" action="view" />}
             >
               <Route path={ROUTES.dailyShift} element={<DailyShiftRoute />} />
-            </Route>
-            <Route
-              element={
-                <RequirePermission module="shift-roster" action="view" />
-              }
-            >
-              <Route path={ROUTES.shiftRoster} element={<ShiftRosterRoute />} />
             </Route>
             <Route
               element={

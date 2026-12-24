@@ -1,11 +1,13 @@
 import type { JSX } from 'react';
-import { cn, formatDateTime } from '@/lib/utils';
+import { formatDateTime, formatTime } from '@/lib/utils';
 import type { Approvals } from '../types';
+import { ShiftDetails } from '../shift-details';
+import { TillAssignment } from './till-assignment';
 import type { ShiftCardProps } from './types';
 
 function statusOf(
   approvals: Approvals,
-  key: string,
+  shiftId: number | null,
 ): { label: string; detail?: string; tone: 'approved' | 'pending' | 'muted' } {
   if (approvals.status === 'loading') {
     return { label: 'Checking status…', tone: 'muted' };
@@ -13,7 +15,8 @@ function statusOf(
   if (approvals.status === 'unavailable') {
     return { label: 'Status unavailable', tone: 'muted' };
   }
-  const approval = approvals.byKey.get(key);
+  const approval =
+    shiftId === null ? undefined : approvals.byShiftId.get(shiftId);
   return approval
     ? {
         label: 'Approved',
@@ -23,63 +26,52 @@ function statusOf(
     : { label: 'Not approved', tone: 'pending' };
 }
 
-// One shift of the day. Picked on its own, like a radio button: one shift is reviewed and finished at a time.
+// One submitted shift. Its till is assigned underneath, until it is approved.
 export function ShiftCard({
-  slot,
+  card,
+  tills,
   approvals,
-  selected,
-  onSelect,
+  assigning,
+  onAssign,
 }: ShiftCardProps): JSX.Element {
-  const status = statusOf(approvals, slot.key);
-  const tills = new Set(slot.shifts.map((s) => s.tillNumber)).size;
-  const cashiers = [...new Set(slot.shifts.map((s) => s.userName))];
-  const starts = slot.shifts.map((s) => s.startTime).sort();
-  const open = slot.shifts.some((s) => s.endTime === null);
-  const lastEnd = slot.shifts
-    .map((s) => s.endTime)
-    .filter((t): t is string => t !== null)
-    .sort()
-    .pop();
+  const { number, shift } = card;
+  const status = statusOf(approvals, shift.id);
+  const approved = status.tone === 'approved';
 
   return (
-    <button
-      type="button"
-      role="radio"
-      aria-checked={selected}
-      onClick={() => onSelect(slot)}
-      className={cn(
-        'flex w-64 flex-col gap-2 rounded-lg border bg-card p-4 text-left shadow-sm transition-colors hover:bg-accent',
-        selected ? 'border-primary ring-2 ring-primary' : 'border-border',
-      )}
+    <div
+      role="group"
+      aria-label={`Shift ${number}`}
+      className="flex min-w-0 flex-col rounded-lg border border-border bg-card shadow-sm"
     >
-      <span className="flex items-center justify-between gap-2">
-        <span className="font-medium">Shift {slot.slotNumber}</span>
-        <span
-          className={cn(
-            'rounded-full px-2 py-0.5 text-xs font-medium',
-            status.tone === 'approved' && 'bg-success text-success-foreground',
-            status.tone === 'pending' && 'bg-warning text-warning-foreground',
-            status.tone === 'muted' && 'bg-muted text-muted-foreground',
-          )}
-        >
-          {status.label}
+      <div className="flex flex-col gap-1 px-3 py-2">
+        <span className="text-sm font-medium">Shift {number}</span>
+        <span className="truncate text-xs" title={shift.userName}>
+          {shift.userName}
         </span>
-      </span>
-      {status.detail ? (
-        <span className="text-xs text-muted-foreground">{status.detail}</span>
-      ) : null}
-      <span className="text-sm text-muted-foreground">
-        {slot.businessDate} · {tills} {tills === 1 ? 'till' : 'tills'}
-      </span>
-      <span className="text-sm">{cashiers.join(', ')}</span>
-      <span className="flex flex-col text-xs text-muted-foreground">
-        <span>Started {formatDateTime(starts[0])}</span>
-        <span>
-          {open || !lastEnd
-            ? 'In progress'
-            : `Ended ${formatDateTime(lastEnd)}`}
+        {status.detail ? (
+          <span className="text-xs text-muted-foreground">{status.detail}</span>
+        ) : null}
+        <span className="text-xs text-muted-foreground">
+          {formatTime(shift.startTime)} –{' '}
+          {shift.endTime === null ? 'In progress' : formatTime(shift.endTime)}
         </span>
-      </span>
-    </button>
+      </div>
+      {approved ? (
+        <p className="border-t border-border px-3 py-2 text-xs font-medium">
+          Till {shift.assignedTill}
+        </p>
+      ) : (
+        <TillAssignment
+          card={card}
+          tills={tills}
+          assigning={assigning}
+          onAssign={onAssign}
+        />
+      )}
+      <div className="flex flex-col px-2 pb-2">
+        <ShiftDetails card={card} approvalDetail={status.detail ?? null} />
+      </div>
+    </div>
   );
 }

@@ -1,9 +1,9 @@
 import type { FormEvent } from 'react';
 import type {
   ConsolidatedShifts,
+  ReviewedShift,
   ReviewShift,
   ShiftApproval,
-  SlotRef,
 } from '@/features/shift/types';
 
 export interface ReviewShiftsProps {
@@ -20,19 +20,34 @@ export type TodayShifts =
 export interface UseTodayShiftsReturn {
   today: TodayShifts;
   retry: () => void;
+  // Reads the list again, keeping the one on screen until the new one arrives.
+  reload: () => void;
 }
 
-// A shift of the day as the supervisor and manager see it: one slot, with the shift each of its tills worked.
-export interface ShiftSlot extends SlotRef {
-  key: string;
-  shifts: ReviewShift[];
+export interface UseAssignTillsReturn {
+  // Gives a submitted shift its till, or takes it off (`null`).
+  assign: (shift: ReviewShift, tillNumber: number | null) => void;
+  assigning: boolean;
+  assignError: string | null;
 }
 
-// Which slots are approved; `unavailable` when the status could not be read.
+// A submitted shift as the supervisor and manager see it, numbered in the order it was submitted.
+export interface SubmittedShift {
+  number: number;
+  shift: ReviewShift;
+}
+
+// The shop's till numbers.
+export type Tills =
+  | { status: 'loading' }
+  | { status: 'error'; message: string }
+  | { status: 'ready'; numbers: number[] };
+
+// Which shifts are approved; `unavailable` when the status could not be read.
 export type Approvals =
   | { status: 'loading' }
   | { status: 'unavailable' }
-  | { status: 'ready'; byKey: Map<string, ShiftApproval> };
+  | { status: 'ready'; byShiftId: Map<number, ShiftApproval> };
 
 export interface UseAutoReviewOptions {
   shifts: ReviewShift[];
@@ -52,20 +67,19 @@ export interface AutoReview {
 
 export interface UseShiftReviewOptions {
   onNext: () => void;
-  // The shift picked earlier, kept for the whole flow.
-  selectedSlot: SlotRef | null;
   reviewedIds: string[];
   stored: ConsolidatedShifts | null;
-  // Remembers the pick; the values of an earlier pick are no longer wanted.
-  onSelect: (slot: SlotRef, shiftIds: string[]) => void;
+  // Keeps, for the later steps and the approval, the shifts that have a till.
+  onReviewed: (shifts: ReviewedShift[]) => void;
   save: (ids: string[], consolidated: ConsolidatedShifts) => void;
 }
 
-export interface UseShiftReviewReturn extends UseTodayShiftsReturn {
-  slots: ShiftSlot[];
+export interface UseShiftReviewReturn
+  extends UseTodayShiftsReturn, UseAssignTillsReturn {
+  businessDate: string;
+  cards: SubmittedShift[];
+  tills: Tills;
   approvals: Approvals;
-  selected: ShiftSlot | null;
-  select: (slot: ShiftSlot) => void;
   review: AutoReview;
   error: string | null;
   handleSubmit: (event: FormEvent<HTMLFormElement>) => void;

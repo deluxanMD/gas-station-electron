@@ -48,7 +48,7 @@ export function useFinishManagerShift(
     store.setShowErrors(!result.ok);
     if (!result.ok) return;
     const { scratchTickets, lottoReports, lottoReconciliation } = result;
-    const { selectedSlot } = store;
+    const { reviewedShifts } = store;
     store.setScratchTickets(scratchTickets);
     store.setLottoReports(lottoReports);
     store.setLottoReconciliation(lottoReconciliation);
@@ -81,10 +81,10 @@ export function useFinishManagerShift(
             ...buildLottoReconciliationRequest(ids, lottoReconciliation),
           },
         },
-        // The shift reviewed in step 1 is approved along with the reports.
-        ...(selectedSlot
-          ? [buildShiftApprovalWrite(selectedSlot, dbUserId)]
-          : []),
+        // The shifts reviewed in step 1 are approved along with the reports.
+        ...reviewedShifts.map(({ shiftId }) =>
+          buildShiftApprovalWrite(shiftId, dbUserId),
+        ),
       ]);
       useManagerShiftStore.getState().reset();
     } catch (error_) {

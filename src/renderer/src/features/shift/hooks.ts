@@ -16,7 +16,7 @@ import {
   finishShift,
 } from './local';
 import { useShiftStore } from './shift-store';
-import { startAssignedShift } from './start';
+import { startTillShift } from './start';
 import type { ServerShift, Shift, UseFinishShift } from './types';
 
 // Who the signed-in user is, kept with the shift so a review list can name it when only this device knows it.
@@ -31,8 +31,8 @@ function messageOf(error: unknown, fallback: string): string {
 }
 
 // Reads the user's open shift into the store; also the retry action. The shift on this device comes first. Only when
-// there is none is the server asked (a shift started on another device); with none anywhere, a cashier's assigned
-// shift is started.
+// there is none is the server asked (a shift started on another device); with none anywhere, a cashier's shift is
+// started on this till.
 export async function loadCurrentShift(dbUserId: number): Promise<void> {
   const { setCurrent } = useShiftStore.getState();
   const isStale = (): boolean => useAuthStore.getState().dbUserId !== dbUserId;
@@ -67,7 +67,7 @@ export async function loadCurrentShift(dbUserId: number): Promise<void> {
     if (isStale()) return;
     if (!server) {
       deactivateDrafts();
-      const result = await startAssignedShift(dbUserId, currentOwner());
+      const result = await startTillShift(dbUserId, currentOwner());
       if (isStale()) return;
       if (result.status === 'blocked') {
         setCurrent({ status: 'none', reason: result.reason });

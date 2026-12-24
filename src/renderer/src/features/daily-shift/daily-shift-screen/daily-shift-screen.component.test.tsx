@@ -32,7 +32,7 @@ describe('DailyShiftScreen (real browser)', () => {
     resetShiftStore();
     useManagerShiftStore.getState().reset();
     useSupervisorShiftStore.setState({
-      selectedSlot: null,
+      reviewedShifts: [],
       selectedShiftIds: [],
       consolidated: null,
       fuelDelivery: null,
@@ -87,7 +87,9 @@ describe('DailyShiftScreen (real browser)', () => {
     signInAs('SUPERVISOR');
     const onExit = vi.fn();
     await render(<DailyShiftScreen onExit={onExit} />);
-    await page.getByRole('radio', { name: /Shift 1/ }).click();
+    await expect
+      .element(page.getByRole('button', { name: 'View Shift 1' }))
+      .toBeVisible();
 
     for (let step = 1; step <= 4; step++) {
       await expect.element(page.getByText(`Step ${step} of 4`)).toBeVisible();
@@ -117,15 +119,15 @@ describe('DailyShiftScreen (real browser)', () => {
     // Saved together on the device under the business day, with no shift opened or closed.
     expect(device.savedDays).toHaveLength(1);
     expect(device.finished).toHaveLength(0);
-    // The reviewed shift is approved along with the day's records.
+    // The reviewed shifts are approved along with the day's records.
     expect(device.paths()).toEqual([
       'fuel-deliveries',
       'fuel-dips',
       'shift-approvals',
+      'shift-approvals',
     ]);
     expect(device.body('shift-approvals')).toEqual({
-      businessDate: '2026-11-09',
-      slotNumber: 1,
+      shiftId: 11,
       userId: 1,
     });
     for (const path of device.paths().filter((p) => p !== 'shift-approvals')) {
@@ -143,7 +145,9 @@ describe('DailyShiftScreen (real browser)', () => {
     signInAs('SUPERVISOR');
     const onExit = vi.fn();
     await render(<DailyShiftScreen onExit={onExit} />);
-    await page.getByRole('radio', { name: /Shift 1/ }).click();
+    await expect
+      .element(page.getByRole('button', { name: 'View Shift 1' }))
+      .toBeVisible();
 
     for (let step = 1; step < 4; step++) {
       await expect.element(page.getByText(`Step ${step} of 4`)).toBeVisible();
@@ -167,7 +171,9 @@ describe('DailyShiftScreen (real browser)', () => {
     stubManagerShiftApi();
     signInAs('MANAGER');
     await render(<DailyShiftScreen onExit={() => {}} />);
-    await page.getByRole('radio', { name: /Shift 1/ }).click();
+    await expect
+      .element(page.getByRole('button', { name: 'View Shift 1' }))
+      .toBeVisible();
 
     for (let step = 1; step <= 5; step++) {
       await expect.element(page.getByText(`Step ${step} of 5`)).toBeVisible();

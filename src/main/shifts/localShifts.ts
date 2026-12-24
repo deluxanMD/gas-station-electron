@@ -99,12 +99,6 @@ export class LocalShifts {
       const now = this.now();
       const startTime = now.toISOString();
       const businessDate = businessDateOf(now);
-      // The server enforces this too, but a start made offline would only learn of a clash when it syncs.
-      if (this.isTaken(till, businessDate)) {
-        throw new Error(
-          `Till ${till.tillNumber} already has a shift for slot ${till.slotNumber} today.`,
-        );
-      }
       this.insert(clientId, userId, startTime, who, { ...till, businessDate });
       this.outbox.enqueue({
         userId,
@@ -129,10 +123,10 @@ export class LocalShifts {
 
       const clientId = input.clientId ?? this.newId();
       const till =
-        input.tillNumber && input.slotNumber && input.businessDate
+        input.tillNumber && input.businessDate
           ? {
               tillNumber: input.tillNumber,
-              slotNumber: input.slotNumber,
+              slotNumber: input.slotNumber ?? null,
               businessDate: input.businessDate,
             }
           : undefined;
@@ -163,7 +157,6 @@ export class LocalShifts {
             // A shift from before tills has none; the server answers with that open shift as it is and ignores
             // these, but still validates them.
             tillNumber: input.tillNumber ?? 1,
-            slotNumber: input.slotNumber ?? 1,
             ...(input.businessDate ? { businessDate: input.businessDate } : {}),
           },
         });
@@ -245,23 +238,12 @@ export class LocalShifts {
     return consolidate(this.outbox.entriesForShifts(clientIds), clientIds);
   }
 
-  private isTaken(till: ShiftTill, businessDate: string): boolean {
-    return (
-      this.db
-        .prepare(
-          `SELECT 1 FROM local_shift
-           WHERE business_date = ? AND slot_number = ? AND till_number = ?`,
-        )
-        .get(businessDate, till.slotNumber, till.tillNumber) !== undefined
-    );
-  }
-
   private insert(
     clientId: string,
     userId: number,
     startTime: string,
     who?: { userName: string | null; role: string | null },
-    till?: ShiftTill & { businessDate: string },
+    till?: ShiftTill & { slotNumber?: number | null; businessDate: string },
   ): void {
     this.db
       .prepare(

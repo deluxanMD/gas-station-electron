@@ -12,7 +12,7 @@ export function ReviewCashierReports({
   return (
     <ShiftReview
       formId={formId}
-      title="Select the shift to review"
+      title="Assign a till to each shift"
       state={state}
     />
   );

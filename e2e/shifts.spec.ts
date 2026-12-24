@@ -22,12 +22,12 @@ test('a shift started and finished with no server is sent in order when the serv
   );
 
   const started = await page.evaluate(() =>
-    window.api.shifts.start(7, { tillNumber: 1, slotNumber: 1 }),
+    window.api.shifts.start(7, { tillNumber: 1 }),
   );
   expect(started).toMatchObject({ userId: 7, id: null, endTime: null });
   // Starting again returns the same shift instead of opening a second one.
   const again = await page.evaluate(() =>
-    window.api.shifts.start(7, { tillNumber: 1, slotNumber: 1 }),
+    window.api.shifts.start(7, { tillNumber: 1 }),
   );
   expect(again.clientId).toBe(started.clientId);
 
@@ -90,7 +90,7 @@ test('an open shift is still open after a restart', async () => {
 
   const first = await launch(userDataDir, port);
   const started = await first.page.evaluate(() =>
-    window.api.shifts.start(7, { tillNumber: 1, slotNumber: 1 }),
+    window.api.shifts.start(7, { tillNumber: 1 }),
   );
   await first.app.close();
 

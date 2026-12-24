@@ -10,7 +10,7 @@ import type { ManagerStep } from './types';
 export const MANAGER_STEPS: readonly ManagerStep[] = [
   {
     id: 'review-cashier-reports',
-    title: 'Review Cashier Reports',
+    title: 'Review Day Total',
     formId: 'review-cashier-reports-form',
     component: ReviewCashierReports,
   },

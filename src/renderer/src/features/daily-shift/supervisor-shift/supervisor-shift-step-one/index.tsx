@@ -11,14 +11,9 @@ export function ReviewShifts({
   const store = useSupervisorShiftStore();
   const state = useShiftReview({
     onNext,
-    selectedSlot: store.selectedSlot,
     reviewedIds: store.selectedShiftIds,
     stored: store.consolidated,
-    onSelect: (slot, ids) => {
-      store.setSelectedSlot(slot);
-      store.setSelectedShiftIds(ids);
-      store.setConsolidated(null);
-    },
+    onReviewed: store.setReviewedShifts,
     save: (ids, result) => {
       store.setSelectedShiftIds(ids);
       store.setConsolidated(result);
@@ -28,7 +23,7 @@ export function ReviewShifts({
   return (
     <ShiftReview
       formId={formId}
-      title="Select the shift to review"
+      title="Assign a till to each shift"
       state={state}
     />
   );

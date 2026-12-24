@@ -15,6 +15,8 @@ export interface ServerShift {
   // Null for a shift started before tills existed.
   tillNumber: number | null;
   slotNumber: number | null;
+  // The till a supervisor or manager gave the shift on review.
+  assignedTill: number | null;
   businessDate: string | null;
 }
 
@@ -33,7 +35,7 @@ export interface ReviewShift {
   startTime: string;
   endTime: string | null;
   tillNumber: number | null;
-  slotNumber: number | null;
+  assignedTill: number | null;
   businessDate: string | null;
   // True when this device holds the shift's records, so totals can be summed here.
   onDevice: boolean;
@@ -110,15 +112,22 @@ export interface DayRecordIds {
   businessDate: string;
 }
 
-// One slot of a business day: the shift that the day's tills worked together.
-export interface SlotRef {
-  // YYYY-MM-DD.
-  businessDate: string;
-  slotNumber: number;
+export interface TillRef {
+  tillNumber: number;
 }
 
-// A slot a supervisor or manager has finished reviewing.
-export interface ShiftApproval extends SlotRef {
+// A shift given a till on the review screen, kept for the later steps and the approval.
+export interface ReviewedShift {
+  shiftId: number;
+  // YYYY-MM-DD.
+  businessDate: string;
+  // Its number on the review screen.
+  number: number;
+}
+
+// A submitted shift a supervisor or manager has finished reviewing.
+export interface ShiftApproval {
+  shiftId: number;
   approvedBy: string;
   approverRole: string | null;
   approvedAt: string;
