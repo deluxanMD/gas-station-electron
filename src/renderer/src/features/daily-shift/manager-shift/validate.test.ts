@@ -72,4 +72,20 @@ describe('checkManagerDay', () => {
       },
     ]);
   });
+
+  it('says why a sheet with no shift number cannot be posted', () => {
+    const result = checkManagerDay(
+      {
+        ...FILLED,
+        scratchTickets: { shiftNumber: '', rows: [] },
+      },
+      NO_LAST_REPORT,
+    );
+    expect(result.ok ? [] : result.problems).toMatchObject([
+      {
+        id: 'instant-scratch-tickets',
+        message: expect.stringMatching(/No shift has a till/),
+      },
+    ]);
+  });
 });

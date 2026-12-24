@@ -122,14 +122,18 @@ describe('Instant Scratch Tickets window (real browser)', () => {
     ).toBe(false);
   });
 
-  it('shows the shift number of the last shift and does not let it be edited', async () => {
+  it('does not show the shift number', async () => {
     stubManagerShiftApi();
     await openScratchStep();
 
-    await expect.element(page.getByLabelText('Shift #')).toHaveValue('2');
-    await expect
-      .element(page.getByLabelText('Shift #'))
-      .toHaveAttribute('readonly');
+    expect(page.getByText('Shift #').elements()).toHaveLength(0);
+    // Still kept with the sheet, which is saved under it.
+    await page.getByLabelText('$5 close').fill('0');
+    await page.getByRole('button', { name: 'Next' }).click();
+    await expect.element(page.getByText('Step 4 of 5')).toBeVisible();
+    expect(
+      useManagerShiftStore.getState().drafts.scratchTickets?.shiftNumber,
+    ).toBe('2');
   });
 
   it('shows only the bills the manager chose, and totals only those', async () => {

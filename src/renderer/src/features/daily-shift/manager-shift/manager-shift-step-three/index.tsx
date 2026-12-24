@@ -1,5 +1,4 @@
 import type { JSX } from 'react';
-import { RowField } from '@/components/row-field';
 import {
   Form,
   FormControl,
@@ -11,7 +10,7 @@ import { Input } from '@/components/ui/input';
 import { formatCentsAsAmount } from '@/lib/money';
 import { SCRATCH_DENOMINATIONS } from './constants';
 import { useScratchTicketsForm } from './hooks';
-import type { InstantScratchTicketsProps, ScratchTicketsValues } from './types';
+import type { InstantScratchTicketsProps } from './types';
 
 const ROW_CLASS =
   'grid grid-cols-[0.8fr_1fr_1fr_1fr_0.8fr_1fr] items-start gap-2 px-2 py-2';
@@ -31,15 +30,6 @@ export function InstantScratchTickets({
         noValidate
         className="max-w-3xl space-y-4"
       >
-        <div className="overflow-hidden rounded-md border border-border">
-          <RowField<ScratchTicketsValues>
-            name="shiftNumber"
-            label="Shift #"
-            readOnly
-            className="border-0 shadow-none"
-          />
-        </div>
-
         <div className="overflow-hidden rounded-md border border-border">
           <p className="bg-muted px-4 py-2 text-center font-bold">
             From Shift Sheet

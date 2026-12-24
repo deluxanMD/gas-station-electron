@@ -74,7 +74,17 @@ export function checkManagerDay(
     return {
       ok: false,
       problems: [
-        ...(scratch.success ? [] : [problem('instant-scratch-tickets')]),
+        ...(scratch.success
+          ? []
+          : [
+              problem(
+                'instant-scratch-tickets',
+                // The number is not shown on the step, so say what is missing.
+                drafts.scratchTickets?.shiftNumber === ''
+                  ? 'No shift has a till for this day. Check step 1.'
+                  : undefined,
+              ),
+            ]),
         ...(lotto.success && previousDay !== null && period === null
           ? []
           : [
