@@ -26,7 +26,9 @@ async function openReconciliationStep(
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u3', role: 'MANAGER' })}.sig`;
   useAuthStore.getState().signIn(token, 3);
   await render(<DailyShiftScreen onExit={onExit} />);
-  await page.getByRole('radio', { name: /Shift 1/ }).click();
+  await expect
+    .element(page.getByRole('button', { name: 'View Shift 1' }))
+    .toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
 
@@ -189,6 +191,7 @@ describe('Lotto Reconciliation window (real browser)', () => {
       'lotto-reports',
       'lotto-reconciliations',
       'shift-approvals',
+      'shift-approvals',
     ]);
     const scratch = savedBody('scratch-tickets') as {
       userId: number;
@@ -196,7 +199,7 @@ describe('Lotto Reconciliation window (real browser)', () => {
       shiftNumber: number;
       lines: { denomination: number; openCount: number }[];
     };
-    expect(scratch).toMatchObject({ userId: 3, shiftNumber: 1 });
+    expect(scratch).toMatchObject({ userId: 3, shiftNumber: 2 });
     // The day is the device's, so a sheet sent later still belongs to the day it was made.
     expect(scratch.businessDate).toMatch(/^\d{4}-\d{2}-\d{2}$/);
     expect(scratch.lines.find((line) => line.denomination === 5)).toEqual({

@@ -22,6 +22,7 @@ const server = (over: Record<string, unknown>): Record<string, unknown> => ({
   endTime: null,
   tillNumber: 1,
   slotNumber: 1,
+  assignedTill: null,
   businessDate: '2026-11-09',
   ...over,
 });
@@ -242,7 +243,7 @@ const review = (over: Partial<ReviewShift>): ReviewShift => ({
   startTime: '2026-11-09T08:00:00.000Z',
   endTime: null,
   tillNumber: 1,
-  slotNumber: 1,
+  assignedTill: null,
   businessDate: '2026-11-09',
   onDevice: false,
   ...over,

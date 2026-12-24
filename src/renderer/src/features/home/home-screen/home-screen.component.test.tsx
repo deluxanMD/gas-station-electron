@@ -74,16 +74,16 @@ describe('HomeScreen shift (real browser)', () => {
   it('says why no shift was started and offers to check again', async () => {
     signInAs('CASHIER');
     useShiftStore.setState({
-      current: { status: 'none', reason: START_BLOCKED.noSlot },
+      current: { status: 'none', reason: START_BLOCKED.noTill },
     });
     installFakeDevice();
     await renderHome();
 
-    await expect.element(page.getByText(START_BLOCKED.noSlot)).toBeVisible();
+    await expect.element(page.getByText(START_BLOCKED.noTill)).toBeVisible();
     await expect
       .element(page.getByRole('button', { name: 'Check again' }))
       .toBeEnabled();
-    // The cashier never chooses a till or a slot.
+    // The cashier never chooses a till.
     await expect
       .element(page.getByRole('button', { name: /^(Till|Slot) \d+$/ }))
       .not.toBeInTheDocument();

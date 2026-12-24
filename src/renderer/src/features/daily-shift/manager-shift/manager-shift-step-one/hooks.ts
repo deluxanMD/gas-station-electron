@@ -8,14 +8,9 @@ export function useReviewCashierReports(
   const store = useManagerShiftStore();
   return useShiftReview({
     onNext,
-    selectedSlot: store.selectedSlot,
     reviewedIds: store.selectedShiftIds,
     stored: store.consolidated,
-    onSelect: (slot, ids) => {
-      store.setSelectedSlot(slot);
-      store.setSelectedShiftIds(ids);
-      store.setConsolidated(null);
-    },
+    onReviewed: store.setReviewedShifts,
     save: (ids, result) => {
       store.setSelectedShiftIds(ids);
       store.setConsolidated(result);

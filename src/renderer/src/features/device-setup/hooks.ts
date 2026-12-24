@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { useCan } from '@/features/auth/hooks';
-import { registerThisTill } from '@/features/roster/api';
+import { registerThisTill } from './api';
 import type { DeviceKind } from '@/lib/ipc';
 import type { DeviceSetupState, UseDeviceKind, UseDeviceSetup } from './types';
 
@@ -44,7 +44,7 @@ function setupState(
 }
 
 export function useDeviceSetup(): UseDeviceSetup {
-  const canSetUp = useCan('shift-roster', 'view');
+  const canSetUp = useCan('till-setup', 'view');
   const { kind } = useDeviceKind();
   const [done, setDone] = useState(false);
   const [busy, setBusy] = useState(false);

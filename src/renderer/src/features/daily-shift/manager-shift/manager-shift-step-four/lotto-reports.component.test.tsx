@@ -20,7 +20,9 @@ async function openLottoStep(
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u3', role: 'MANAGER' })}.sig`;
   useAuthStore.getState().signIn(token, 3);
   await render(<DailyShiftScreen onExit={() => {}} />);
-  await page.getByRole('radio', { name: /Shift 1/ }).click();
+  await expect
+    .element(page.getByRole('button', { name: 'View Shift 1' }))
+    .toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   for (const denomination of SCRATCH_DENOMINATIONS) {

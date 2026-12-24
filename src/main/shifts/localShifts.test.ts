@@ -8,8 +8,8 @@ import { LocalShifts } from './localShifts';
 const ID_1 = '3f2b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a90';
 const ID_2 = '9a1b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a91';
 
-const TILL_1 = { tillNumber: 1, slotNumber: 1 };
-const TILL_2 = { tillNumber: 2, slotNumber: 1 };
+const TILL_1 = { tillNumber: 1 };
+const TILL_2 = { tillNumber: 2 };
 
 let db: Database.Database;
 let outbox: Outbox;
@@ -42,7 +42,7 @@ describe('LocalShifts.start', () => {
       startTime: '2026-01-01T08:00:00.000Z',
       endTime: null,
       tillNumber: 1,
-      slotNumber: 1,
+      slotNumber: null,
       businessDate: expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/),
     });
     expect(outbox.list()).toHaveLength(1);
@@ -55,7 +55,6 @@ describe('LocalShifts.start', () => {
         clientId: ID_1,
         startTime: '2026-01-01T08:00:00.000Z',
         tillNumber: 1,
-        slotNumber: 1,
         businessDate: shift.businessDate,
       },
     });
@@ -67,38 +66,15 @@ describe('LocalShifts.start', () => {
     expect(shifts.start(7, TILL_1).businessDate).toBe('2026-01-01');
   });
 
-  it('refuses a till that already has a shift for the slot today, even a finished one', () => {
-    clock = new Date(2026, 0, 1, 9, 0);
+  it('lets a till be entered on again the same day, each time with no slot', () => {
     shifts.start(7, TILL_1);
     shifts.finish({ clientId: ID_1, writes: [] });
 
-    expect(() => shifts.start(8, TILL_1)).toThrow(
-      'Till 1 already has a shift for slot 1 today.',
-    );
-    expect(
-      outbox.list().filter((e) => e.entity === 'shift-start'),
-    ).toHaveLength(1);
-  });
-
-  it('lets the same till be worked in another slot, and another till in the same slot', () => {
-    ids.push('7c1b8c1e-6d4a-4b7e-9a10-5c2d8e7f1a92');
-    clock = new Date(2026, 0, 1, 9, 0);
-    shifts.start(7, TILL_1);
-    shifts.finish({ clientId: ID_1, writes: [] });
-
-    expect(shifts.start(8, { tillNumber: 1, slotNumber: 2 }).clientId).toBe(
-      ID_2,
-    );
-    expect(shifts.start(9, TILL_2).tillNumber).toBe(2);
-  });
-
-  it('lets a till be worked again the next day', () => {
-    clock = new Date(2026, 0, 1, 9, 0);
-    shifts.start(7, TILL_1);
-    shifts.finish({ clientId: ID_1, writes: [] });
-    clock = new Date(2026, 0, 2, 9, 0);
-
-    expect(shifts.start(8, TILL_1).businessDate).toBe('2026-01-02');
+    expect(shifts.start(8, TILL_1)).toMatchObject({
+      clientId: ID_2,
+      tillNumber: 1,
+      slotNumber: null,
+    });
   });
 
   it('returns the shift already open instead of starting a second one', () => {

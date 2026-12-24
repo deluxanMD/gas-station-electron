@@ -25,8 +25,8 @@ export const ACCESS = {
     // Only cashiers have shifts: they start and stop one on a till.
     trackShift: [UserRole.Cashier],
   },
-  // Who works which slot, and which till this computer is.
-  'shift-roster': {
+  // Saying which till a new computer is.
+  'till-setup': {
     view: [UserRole.Manager, UserRole.Supervisor],
   },
   // Shop settings, such as which scratch ticket bills the manager's step shows.

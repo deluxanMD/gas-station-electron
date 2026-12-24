@@ -5,10 +5,9 @@ import type { LocalShifts } from './localShifts';
 
 const userIdSchema = z.number().int().positive();
 
-// The shop has up to this many tills and each is worked in 3 slots a day; the API holds the exact limits.
+// The shop has up to this many tills; the API holds the exact limit.
 const tillSchema = z.object({
   tillNumber: z.number().int().min(1).max(99),
-  slotNumber: z.number().int().min(1).max(3),
 });
 
 const ownerSchema = z

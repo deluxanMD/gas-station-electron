@@ -9,7 +9,7 @@ import type { SupervisorStep } from './types';
 export const SUPERVISOR_STEPS: readonly SupervisorStep[] = [
   {
     id: 'review-shifts',
-    title: 'Review Shifts',
+    title: 'Review Day Total',
     formId: 'review-shifts-form',
     component: ReviewShifts,
   },

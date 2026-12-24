@@ -11,6 +11,7 @@ export const TODAY_SHIFTS: ShiftWithUser[] = [
     endTime: '2026-11-09T16:00:00.000Z',
     tillNumber: 1,
     slotNumber: 1,
+    assignedTill: 1,
     businessDate: '2026-11-09',
   },
   {
@@ -19,24 +20,10 @@ export const TODAY_SHIFTS: ShiftWithUser[] = [
     userId: 4,
     userName: 'cashier2',
     startTime: '2026-11-09T16:00:00.000Z',
-    endTime: null,
+    endTime: '2026-11-09T19:00:00.000Z',
     tillNumber: 2,
     slotNumber: 1,
-    businessDate: '2026-11-09',
-  },
-];
-
-export const THREE_TILLS: ShiftWithUser[] = [
-  ...TODAY_SHIFTS,
-  {
-    id: 13,
-    clientId: null,
-    userId: 5,
-    userName: 'cashier3',
-    startTime: '2026-11-09T18:00:00.000Z',
-    endTime: null,
-    tillNumber: 3,
-    slotNumber: 1,
+    assignedTill: 2,
     businessDate: '2026-11-09',
   },
 ];
@@ -95,6 +82,16 @@ export function stubShiftApi({
     if (url.includes('/shift-approvals')) {
       return Promise.resolve(approvals.clone());
     }
+    if (url.endsWith('/till')) {
+      return Promise.resolve(Response.json({ data: {} }));
+    }
+    if (url.endsWith('/tills')) {
+      return Promise.resolve(
+        Response.json({
+          data: [1, 2, 3, 4].map((tillNumber) => ({ tillNumber })),
+        }),
+      );
+    }
     if (url.includes('/fuel-variance')) {
       return Promise.resolve(fuelVariance.clone());
     }
@@ -106,38 +103,17 @@ export function stubShiftApi({
   return fetchMock;
 }
 
-// Two shifts of the day: slot 1 with two tills, slot 2 with two more.
-export const TWO_SLOTS: ShiftWithUser[] = [
+// Four submitted shifts, two on each of tills 1 and 2.
+export const FOUR_SHIFTS: ShiftWithUser[] = [
   ...TODAY_SHIFTS,
-  {
-    id: 15,
-    clientId: null,
-    userId: 3,
-    userName: 'cashier1',
-    startTime: '2026-11-09T17:00:00.000Z',
-    endTime: null,
-    tillNumber: 1,
-    slotNumber: 2,
-    businessDate: '2026-11-09',
-  },
-  {
-    id: 16,
-    clientId: null,
-    userId: 4,
-    userName: 'cashier2',
-    startTime: '2026-11-09T17:00:00.000Z',
-    endTime: null,
-    tillNumber: 2,
-    slotNumber: 2,
-    businessDate: '2026-11-09',
-  },
+  { ...TODAY_SHIFTS[0], id: 15, endTime: '2026-11-09T20:00:00.000Z' },
+  { ...TODAY_SHIFTS[1], id: 16, endTime: '2026-11-09T21:00:00.000Z' },
 ];
 
-// Slot 1 of the day is approved.
+// The first shift of the day is approved.
 export const APPROVALS = [
   {
-    businessDate: '2026-11-09',
-    slotNumber: 1,
+    shiftId: 11,
     approvedBy: 'demo_supervisor',
     approverRole: 'SUPERVISOR',
     approvedAt: '2026-11-09T20:00:00.000Z',

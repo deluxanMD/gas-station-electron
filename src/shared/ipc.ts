@@ -122,17 +122,16 @@ export interface LocalShift {
   userId: number;
   startTime: string;
   endTime: string | null;
-  // The till and slot of the day it covers, and its business date (YYYY-MM-DD). Null for a shift started before
-  // tills existed.
+  // The till it is entered on, the day's shift it was assigned to and its business date (YYYY-MM-DD). The slot is
+  // null until a supervisor or manager assigns it; all are null for a shift started before tills existed.
   tillNumber: number | null;
   slotNumber: number | null;
   businessDate: string | null;
 }
 
-// Which till a cashier works and in which of the day's slots.
+// Which till a cashier works.
 export interface ShiftTill {
   tillNumber: number;
-  slotNumber: number;
 }
 
 // An open shift the server already has, e.g. one started on another device.
@@ -171,8 +170,8 @@ export interface SaveDayInput {
 export interface ShiftsApi {
   // The user's open shift on this device, or null.
   current: (userId: number) => Promise<LocalShift | null>;
-  // Starts a shift now on the given till and slot, or returns the one already open. Works offline. Who it belongs to
-  // is kept for the review lists. Rejects when this device already holds a shift for that till and slot today.
+  // Starts a shift now on the given till, or returns the one already open. Works offline. Who it belongs to
+  // is kept for the review lists.
   start: (
     userId: number,
     till: ShiftTill,

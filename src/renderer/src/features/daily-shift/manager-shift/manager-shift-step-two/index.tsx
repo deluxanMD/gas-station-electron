@@ -3,14 +3,16 @@ import { DipVarianceReport } from '@/features/daily-shift/dip-variance-report';
 import { useManagerShiftStore } from '@/features/daily-shift/manager-shift/manager-shift-store';
 
 export function GreenbookVariance(): JSX.Element {
-  const selectedSlot = useManagerShiftStore((s) => s.selectedSlot);
+  const businessDate = useManagerShiftStore(
+    (s) => s.reviewedShifts[0]?.businessDate,
+  );
 
-  if (!selectedSlot) {
+  if (!businessDate) {
     return (
       <p className="text-muted-foreground">
-        Select a shift to review in the first step to see its variance report.
+        Assign tills to a shift in the first step to see its variance report.
       </p>
     );
   }
-  return <DipVarianceReport businessDate={selectedSlot.businessDate} />;
+  return <DipVarianceReport businessDate={businessDate} />;
 }

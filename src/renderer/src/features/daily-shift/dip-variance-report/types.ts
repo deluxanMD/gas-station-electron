@@ -16,7 +16,8 @@ export interface DispensedVolumes {
 
 // A shift of the day whose cashier has not submitted the fuel record, so its sales are missing from the day's figures.
 export interface MissingFuelShift {
-  slotNumber: number;
+  // Null when it has not been assigned to one of the day's shifts yet.
+  slotNumber: number | null;
   tillNumber: number;
   // Login name of the cashier.
   cashier: string;

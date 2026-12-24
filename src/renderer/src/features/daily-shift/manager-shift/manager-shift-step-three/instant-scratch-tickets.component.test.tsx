@@ -18,7 +18,9 @@ async function openScratchStep(): Promise<void> {
   const token = `${encodePart({ alg: 'HS256' })}.${encodePart({ sub: 'u3', role: 'MANAGER' })}.sig`;
   useAuthStore.getState().signIn(token, 3);
   await render(<DailyShiftScreen onExit={() => {}} />);
-  await page.getByRole('radio', { name: /Shift 1/ }).click();
+  await expect
+    .element(page.getByRole('button', { name: 'View Shift 1' }))
+    .toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect.element(page.getByText('Step 3 of 5')).toBeVisible();
@@ -104,7 +106,7 @@ describe('Instant Scratch Tickets window (real browser)', () => {
 
     // The typed text is kept as it is; it becomes figures when the day is posted.
     const saved = useManagerShiftStore.getState().drafts.scratchTickets;
-    expect(saved?.shiftNumber).toBe('1');
+    expect(saved?.shiftNumber).toBe('2');
     expect(saved?.rows[SCRATCH_DENOMINATIONS.indexOf(5)]).toEqual({
       open: '10',
       close: '3',
@@ -120,11 +122,11 @@ describe('Instant Scratch Tickets window (real browser)', () => {
     ).toBe(false);
   });
 
-  it('shows the shift number of the chosen slot and does not let it be edited', async () => {
+  it('shows the shift number of the last shift and does not let it be edited', async () => {
     stubManagerShiftApi();
     await openScratchStep();
 
-    await expect.element(page.getByLabelText('Shift #')).toHaveValue('1');
+    await expect.element(page.getByLabelText('Shift #')).toHaveValue('2');
     await expect
       .element(page.getByLabelText('Shift #'))
       .toHaveAttribute('readonly');

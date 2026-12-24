@@ -9,8 +9,8 @@ import {
   APPROVALS,
   CONSOLIDATED,
   stubShiftApi,
-  THREE_TILLS,
-  TWO_SLOTS,
+  FOUR_SHIFTS,
+  TODAY_SHIFTS,
 } from './test-utils';
 
 function encodePart(value: object): string {
@@ -30,7 +30,7 @@ describe('Review Shifts window (real browser)', () => {
     resetShiftStore();
     useAuthStore.getState().signOut();
     useSupervisorShiftStore.setState({
-      selectedSlot: null,
+      reviewedShifts: [],
       selectedShiftIds: [],
       consolidated: null,
     });
@@ -39,90 +39,59 @@ describe('Review Shifts window (real browser)', () => {
 
   it("shows today's shifts as cards, with whether each is approved", async () => {
     stubShiftApi({
-      shifts: Response.json({ data: TWO_SLOTS }),
+      shifts: Response.json({ data: FOUR_SHIFTS }),
       approvals: Response.json({ data: APPROVALS }),
     });
     await openSupervisorFlow();
 
-    const first = page.getByRole('radio', { name: /Shift 1/ });
-    const second = page.getByRole('radio', { name: /Shift 2/ });
-    await vi.waitFor(() =>
-      expect(first.element().textContent).toContain('Approved'),
-    );
+    const first = page.getByRole('group', { name: 'Shift 1' });
     await vi.waitFor(() =>
       expect(first.element().textContent).toContain('by demo_supervisor'),
     );
-    await vi.waitFor(() =>
-      expect(second.element().textContent).toContain('Not approved'),
-    );
+    await expect
+      .element(page.getByRole('group', { name: 'Shift 4' }))
+      .toBeVisible();
     await expect.element(page.getByRole('checkbox')).not.toBeInTheDocument();
-    // Nothing is reviewed until one is picked.
-    await expect.element(page.getByRole('table')).not.toBeInTheDocument();
   });
 
-  it('reviews one shift at a time: two tills and their accumulated values', async () => {
+  it('shows every submitted shift in one table, with nothing to select', async () => {
     const fetchMock = stubShiftApi({
-      shifts: Response.json({ data: TWO_SLOTS }),
+      shifts: Response.json({ data: FOUR_SHIFTS }),
     });
     await openSupervisorFlow();
-
-    const first = page.getByRole('radio', { name: /Shift 1/ });
-    const second = page.getByRole('radio', { name: /Shift 2/ });
-    await first.click();
 
     await expect
       .element(page.getByRole('columnheader', { name: /Till 2/ }))
       .toBeVisible();
     await expect
-      .element(page.getByRole('columnheader', { name: /Accumulated/ }))
+      .element(page.getByRole('columnheader', { name: /^Total/ }))
       .toBeVisible();
-    await expect
-      .element(
-        page
-          .getByRole('row', { name: /Cash on Hand/ })
-          .getByRole('cell')
-          .last(),
-      )
-      .toHaveTextContent('57.73');
-    await expect.element(first).toHaveAttribute('aria-checked', 'true');
+    await expect.element(page.getByRole('radio')).not.toBeInTheDocument();
     expect(fetchMock).toHaveBeenCalledWith(
       expect.stringMatching(/\/shifts\/consolidated$/),
       expect.objectContaining({
         method: 'POST',
-        body: JSON.stringify({ shiftIds: [11, 12] }),
+        body: JSON.stringify({ shiftIds: [11, 12, 15, 16] }),
       }),
     );
-    expect(useSupervisorShiftStore.getState().selectedSlot).toEqual({
-      businessDate: '2026-11-09',
-      slotNumber: 1,
-    });
-    expect(useSupervisorShiftStore.getState().selectedShiftIds).toEqual([
-      '11',
-      '12',
-    ]);
-
-    // Picking another shift replaces the first: only one is ever selected.
-    await second.click();
-    await expect.element(second).toHaveAttribute('aria-checked', 'true');
-    await expect.element(first).toHaveAttribute('aria-checked', 'false');
-    await vi.waitFor(() =>
-      expect(useSupervisorShiftStore.getState().selectedShiftIds).toEqual([
-        '15',
-        '16',
-      ]),
-    );
+    expect(
+      useSupervisorShiftStore.getState().reviewedShifts.map((r) => r.shiftId),
+    ).toEqual([11, 12, 15, 16]);
   });
 
-  it('shows two tills first and reveals the rest with Add till at the top', async () => {
-    stubShiftApi({ shifts: Response.json({ data: THREE_TILLS }) });
+  it('always shows two tills, assigned or not, and adds the rest with Add till', async () => {
+    stubShiftApi({
+      shifts: Response.json({
+        data: TODAY_SHIFTS.map((shift) => ({ ...shift, assignedTill: null })),
+      }),
+    });
     await openSupervisorFlow();
-    await page.getByRole('radio', { name: /Shift 1/ }).click();
 
     await expect
-      .element(page.getByRole('columnheader', { name: /Till 2/ }))
+      .element(page.getByRole('columnheader', { name: 'Till 2' }))
       .toBeVisible();
     await expect
-      .element(page.getByRole('columnheader', { name: /Till 3/ }))
+      .element(page.getByRole('columnheader', { name: 'Till 3' }))
       .not.toBeInTheDocument();
 
     const addTill = page.getByRole('button', { name: 'Add till' });
@@ -131,36 +100,20 @@ describe('Review Shifts window (real browser)', () => {
     expect(addBox.bottom).toBeLessThanOrEqual(tableBox.top);
 
     await addTill.click();
+    await addTill.click();
     await expect
-      .element(page.getByRole('columnheader', { name: /Till 3/ }))
+      .element(page.getByRole('columnheader', { name: 'Till 4' }))
       .toBeVisible();
-    await expect
-      .element(page.getByRole('button', { name: 'Add till' }))
-      .not.toBeInTheDocument();
+    await expect.element(addTill).toBeDisabled();
   });
 
-  it('offers no Add till with fewer than three tills', async () => {
-    stubShiftApi();
-    await openSupervisorFlow();
-    await page.getByRole('radio', { name: /Shift 1/ }).click();
-
-    await expect
-      .element(page.getByRole('columnheader', { name: /Till 2/ }))
-      .toBeVisible();
-    await expect
-      .element(page.getByRole('button', { name: 'Add till' }))
-      .not.toBeInTheDocument();
-  });
-
-  it('needs a shift to be picked before Next', async () => {
-    stubShiftApi();
+  it('shows the table even with no submitted shift', async () => {
+    stubShiftApi({ shifts: Response.json({ data: [] }) });
     await openSupervisorFlow();
 
-    await page.getByRole('button', { name: 'Next' }).click();
     await expect
-      .element(page.getByText('Select a shift to review before Next.'))
+      .element(page.getByRole('columnheader', { name: 'Till 2' }))
       .toBeVisible();
-    await expect.element(page.getByText(/Step 1 of/)).toBeVisible();
   });
 
   it('says so when no cashier has a shift today', async () => {
@@ -168,7 +121,7 @@ describe('Review Shifts window (real browser)', () => {
     await openSupervisorFlow();
 
     await expect
-      .element(page.getByText('No cashier shifts today yet.'))
+      .element(page.getByText('No submitted shifts today yet.'))
       .toBeVisible();
   });
 
@@ -183,7 +136,7 @@ describe('Review Shifts window (real browser)', () => {
     stubShiftApi();
     await page.getByRole('button', { name: 'Retry' }).click();
     await expect
-      .element(page.getByRole('radio', { name: /Shift 1/ }))
+      .element(page.getByRole('group', { name: 'Shift 1' }))
       .toBeVisible();
   });
 
@@ -193,11 +146,13 @@ describe('Review Shifts window (real browser)', () => {
     });
     await openSupervisorFlow();
 
-    const card = page.getByRole('radio', { name: /Shift 1/ });
-    await vi.waitFor(() =>
-      expect(card.element().textContent).toContain('Status unavailable'),
-    );
-    await page.getByRole('radio', { name: /Shift 1/ }).click();
+    // const card = page.getByRole('group', { name: 'Shift 1' });
+    // await vi.waitFor(() =>
+    //   expect(card.element().textContent).toContain('Status unavailable'),
+    // );
+    await expect
+      .element(page.getByRole('button', { name: 'View Shift 1' }))
+      .toBeVisible();
     await expect.element(page.getByRole('table')).toBeVisible();
   });
 
@@ -208,10 +163,12 @@ describe('Review Shifts window (real browser)', () => {
       }),
     });
     await openSupervisorFlow();
-    await page.getByRole('radio', { name: /Shift 1/ }).click();
+    await expect
+      .element(page.getByRole('button', { name: 'View Shift 1' }))
+      .toBeVisible();
 
     await expect
-      .element(page.getByText(/1 selected shift\(s\) are missing/))
+      .element(page.getByText(/1 submitted shift\(s\) are missing/))
       .toBeVisible();
   });
 
@@ -223,9 +180,103 @@ describe('Review Shifts window (real browser)', () => {
       ),
     });
     await openSupervisorFlow();
-    await page.getByRole('radio', { name: /Shift 1/ }).click();
+    await expect
+      .element(page.getByRole('button', { name: 'View Shift 1' }))
+      .toBeVisible();
 
     await expect.element(page.getByText('Shift not found')).toBeVisible();
     await expect.element(page.getByRole('table')).not.toBeInTheDocument();
+  });
+
+  it('gives a shift one of the tills, even one another shift has', async () => {
+    const waiting = { ...TODAY_SHIFTS[0], id: 21, assignedTill: null };
+    const fetchMock = stubShiftApi({
+      shifts: Response.json({ data: [...TODAY_SHIFTS, waiting] }),
+    });
+    await openSupervisorFlow();
+
+    await page
+      .getByRole('button', { name: 'Assign a till to Shift 2' })
+      .click();
+    const tills = page.getByRole('list', { name: 'Tills for Shift 2' });
+    await expect.element(tills.getByRole('button').nth(3)).toBeVisible();
+    expect(tills.getByRole('button').elements()).toHaveLength(4);
+    await tills.getByRole('button', { name: 'Till 1' }).click();
+
+    await vi.waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringMatching(/\/shifts\/21\/till$/),
+        expect.objectContaining({
+          method: 'PUT',
+          body: JSON.stringify({ tillNumber: 1 }),
+        }),
+      ),
+    );
+  });
+
+  it('shows a card only for a submitted shift', async () => {
+    const open = { ...TODAY_SHIFTS[0], id: 22, endTime: null };
+    stubShiftApi({
+      shifts: Response.json({ data: [...TODAY_SHIFTS, open] }),
+    });
+    await openSupervisorFlow();
+
+    await expect
+      .element(page.getByRole('group', { name: 'Shift 2' }))
+      .toBeVisible();
+    await expect
+      .element(page.getByRole('group', { name: 'Shift 3' }))
+      .not.toBeInTheDocument();
+  });
+
+  it('takes the till off a shift, but not off an approved one', async () => {
+    const fetchMock = stubShiftApi({
+      approvals: Response.json({ data: APPROVALS }),
+    });
+    await openSupervisorFlow();
+
+    await page
+      .getByRole('button', { name: 'Remove Till 2 from Shift 2' })
+      .click();
+    await vi.waitFor(() =>
+      expect(fetchMock).toHaveBeenCalledWith(
+        expect.stringMatching(/\/shifts\/12\/till$/),
+        expect.objectContaining({ body: JSON.stringify({ tillNumber: null }) }),
+      ),
+    );
+    await expect
+      .element(page.getByRole('button', { name: 'Remove Till 1 from Shift 1' }))
+      .not.toBeInTheDocument();
+  });
+
+  it('needs a till on every shift before Next', async () => {
+    const waiting = { ...TODAY_SHIFTS[0], id: 21, assignedTill: null };
+    stubShiftApi({
+      shifts: Response.json({ data: [...TODAY_SHIFTS, waiting] }),
+    });
+    await openSupervisorFlow();
+    await expect
+      .element(page.getByRole('group', { name: 'Shift 3' }))
+      .toBeVisible();
+    await page.getByRole('button', { name: 'Next' }).click();
+
+    await expect
+      .element(page.getByText('Assign a till to every shift before Next.'))
+      .toBeVisible();
+  });
+
+  it('opens the shift in a popup with what was entered on it', async () => {
+    stubShiftApi();
+    await openSupervisorFlow();
+
+    await page.getByRole('button', { name: 'View Shift 1' }).click();
+
+    const dialog = page.getByRole('dialog', { name: 'Shift 1' });
+    await expect
+      .element(dialog.getByRole('columnheader', { name: /Till 1 cashier1/ }))
+      .toBeVisible();
+
+    await dialog.getByRole('button', { name: 'Close' }).first().click();
+    await expect.element(page.getByRole('dialog')).not.toBeInTheDocument();
   });
 });

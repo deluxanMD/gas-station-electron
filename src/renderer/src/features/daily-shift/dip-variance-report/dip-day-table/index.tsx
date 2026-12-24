@@ -52,9 +52,10 @@ export function DipDayTable({
             </p>
             <ul className="mt-1 list-disc pl-5 text-muted-foreground">
               {missingFuel.map((shift) => (
-                <li key={`${shift.slotNumber}-${shift.tillNumber}`}>
-                  Slot {shift.slotNumber}, Till {shift.tillNumber} (
-                  {shift.cashier}
+                <li
+                  key={`${shift.slotNumber}-${shift.tillNumber}-${shift.cashier}`}
+                >
+                  Till {shift.tillNumber} ({shift.cashier}
                   {shift.open ? ', still open' : ''})
                 </li>
               ))}

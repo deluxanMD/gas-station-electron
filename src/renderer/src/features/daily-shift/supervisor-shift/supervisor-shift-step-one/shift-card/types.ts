@@ -1,8 +1,15 @@
-import type { Approvals, ShiftSlot } from '../types';
+import type { ReviewShift } from '@/features/shift/types';
+import type { Approvals, SubmittedShift, Tills } from '../types';
 
 export interface ShiftCardProps {
-  slot: ShiftSlot;
+  card: SubmittedShift;
+  tills: Tills;
   approvals: Approvals;
-  selected: boolean;
-  onSelect: (slot: ShiftSlot) => void;
+  assigning: boolean;
+  onAssign: (shift: ReviewShift, tillNumber: number | null) => void;
 }
+
+export type TillAssignmentProps = Pick<
+  ShiftCardProps,
+  'card' | 'tills' | 'assigning' | 'onAssign'
+>;
