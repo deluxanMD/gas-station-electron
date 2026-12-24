@@ -62,7 +62,7 @@ export function LottoReports({
           name="dayEndAt"
           render={({ field }) => (
             <FormItem className="mb-4 max-w-xs">
-              <FormLabel>Day end date and time</FormLabel>
+              <FormLabel>Last OLG Report Date &amp; Time</FormLabel>
               <FormControl>
                 <Input type="datetime-local" {...field} />
               </FormControl>

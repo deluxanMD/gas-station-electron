@@ -66,7 +66,10 @@ describe('checkManagerDay', () => {
       reportTime: '23:00',
     });
     expect(result.ok ? [] : result.problems).toMatchObject([
-      { id: 'lotto-reports', message: expect.stringMatching(/after the last/) },
+      {
+        id: 'lotto-reports',
+        message: expect.stringMatching(/after the previous/),
+      },
     ]);
   });
 });

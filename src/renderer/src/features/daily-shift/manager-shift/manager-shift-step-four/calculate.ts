@@ -79,11 +79,11 @@ export function periodProblem(
   if (!previous?.reportDate || !dayEndAt) return null;
   const last = `${previous.reportDate}T${previous.reportTime ?? '00:00'}`;
   if (dayEndAt <= last) {
-    return `The day end must be after the last report (${last.replace('T', ' ')}).`;
+    return `The Last OLG Report Date & Time must be after the previous report (${last.replace('T', ' ')}).`;
   }
   const tooLong = midnightsBetween(previous, dayEndAt) > MAX_FULL_DAYS;
   return tooLong
-    ? `The day end is more than ${MAX_FULL_DAYS} days after the last report. Check the date.`
+    ? `The Last OLG Report Date & Time is more than ${MAX_FULL_DAYS} days after the previous report. Check the date.`
     : null;
 }
 

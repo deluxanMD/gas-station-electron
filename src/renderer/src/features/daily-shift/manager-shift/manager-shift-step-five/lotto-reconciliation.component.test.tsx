@@ -41,7 +41,9 @@ async function openReconciliationStep(
   await page.getByLabelText('$5 close').fill('3');
   await page.getByRole('button', { name: 'Next' }).click();
 
-  await page.getByLabelText('Day end date and time').fill('2026-12-23T22:00');
+  await page
+    .getByLabelText('Last OLG Report Date & Time')
+    .fill('2026-12-23T22:00');
   await page
     .getByLabelText('On-Line Products Net Sales - Day end')
     .fill('1000');

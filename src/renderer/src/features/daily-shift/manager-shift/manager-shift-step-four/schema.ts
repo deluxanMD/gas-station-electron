@@ -12,7 +12,7 @@ const slipRow = z.object({ dayEnd: cell, days: z.record(z.string(), cell) });
 
 export const lottoReportsSchema = z.object({
   // As a datetime-local input gives it; the next report counts its days from here.
-  dayEndAt: z.string().min(1, 'Enter the day end date and time'),
+  dayEndAt: z.string().min(1, 'Enter the Last OLG Report Date & Time'),
   rows: z.object({
     onlineNetSales: slipRow,
     onlineCashRedem: slipRow,

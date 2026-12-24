@@ -76,7 +76,9 @@ describe('Lotto Reports window (real browser)', () => {
       .element(page.getByTestId('lotto-last-date'))
       .toHaveTextContent('2026-12-20');
 
-    await page.getByLabelText('Day end date and time').fill('2026-12-22T21:00');
+    await page
+      .getByLabelText('Last OLG Report Date & Time')
+      .fill('2026-12-22T21:00');
     await page
       .getByLabelText('On-Line Products Net Sales - 2026-12-20')
       .fill('500');
