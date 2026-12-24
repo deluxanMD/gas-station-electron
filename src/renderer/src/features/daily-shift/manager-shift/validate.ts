@@ -1,4 +1,9 @@
-import { buildLottoReports } from './manager-shift-step-four/calculate';
+import {
+  buildLottoReports,
+  periodProblem,
+  fullDayDates,
+  pruneDays,
+} from './manager-shift-step-four/calculate';
 import { EMPTY_LOTTO_REPORTS } from './manager-shift-step-four/constants';
 import { lottoReportsSchema } from './manager-shift-step-four/schema';
 import { EMPTY_LOTTO_RECONCILIATION } from './manager-shift-step-five/constants';
@@ -15,7 +20,7 @@ import {
 import { EMPTY_SCRATCH_TICKETS } from './manager-shift-step-three/constants';
 import { scratchTicketsSchema } from './manager-shift-step-three/schema';
 import type {
-  LottoInputRow,
+  LottoPreviousDay,
   ManagerCheck,
   ManagerDrafts,
   ManagerStepId,
@@ -40,7 +45,7 @@ const problem = (id: ManagerStepId, message?: string): ManagerStepProblem => ({
  */
 export function checkManagerDay(
   drafts: ManagerDrafts,
-  previousDay: Record<LottoInputRow, number> | null,
+  previousDay: LottoPreviousDay | null,
 ): ManagerCheck {
   const visibleBills = getVisibleScratchDenominations();
   const scratch = scratchTicketsSchema.safeParse(
@@ -49,9 +54,12 @@ export function checkManagerDay(
       visibleBills,
     ),
   );
+  const lottoDraft = drafts.lottoReports ?? EMPTY_LOTTO_REPORTS;
+  // Figures typed for days no longer in the period are not on screen, so they are not checked.
   const lotto = lottoReportsSchema.safeParse(
-    drafts.lottoReports ?? EMPTY_LOTTO_REPORTS,
+    pruneDays(lottoDraft, fullDayDates(previousDay, lottoDraft.dayEndAt)),
   );
+  const period = periodProblem(previousDay, lottoDraft.dayEndAt);
   const reconciliation = lottoReconciliationSchema.safeParse(
     drafts.lottoReconciliation ?? EMPTY_LOTTO_RECONCILIATION,
   );
@@ -60,20 +68,21 @@ export function checkManagerDay(
     !scratch.success ||
     !lotto.success ||
     previousDay === null ||
+    period !== null ||
     !reconciliation.success
   ) {
     return {
       ok: false,
       problems: [
         ...(scratch.success ? [] : [problem('instant-scratch-tickets')]),
-        ...(lotto.success && previousDay !== null
+        ...(lotto.success && previousDay !== null && period === null
           ? []
           : [
               problem(
                 'lotto-reports',
-                lotto.success
+                previousDay === null
                   ? "The previous day's figures have not loaded. Open Lotto Reports and retry."
-                  : undefined,
+                  : (period ?? undefined),
               ),
             ]),
         ...(reconciliation.success ? [] : [problem('lotto-reconciliation')]),

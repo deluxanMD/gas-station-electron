@@ -4,7 +4,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useFormDraft } from '@/features/daily-shift/use-form-draft';
 import { useManagerShiftStore } from '@/features/daily-shift/manager-shift/manager-shift-store';
 import { fetchLatestLottoDayEnd } from './api';
-import { calculateReports, ZERO_INPUTS } from './calculate';
+import { calculateReports, NO_LAST_REPORT, periodProblem } from './calculate';
 import { EMPTY_LOTTO_REPORTS } from './constants';
 import { lottoReportsSchema } from './schema';
 import type {
@@ -38,7 +38,7 @@ export function useLottoReportsForm({
   // figures the day cannot be posted (the final check says so) rather than posting a wrong Net.
   const [previousDayStatus, setPreviousDayStatus] = useState<PreviousDayStatus>(
     savedPreviousDay
-      ? { status: 'ready', amounts: savedPreviousDay }
+      ? { status: 'ready', previousDay: savedPreviousDay }
       : { status: 'loading' },
   );
   const [attempt, setAttempt] = useState(0);
@@ -48,9 +48,9 @@ export function useLottoReportsForm({
       try {
         const latest = await fetchLatestLottoDayEnd();
         if (cancelled) return;
-        const amounts = latest ? latest.amounts : ZERO_INPUTS;
-        setPreviousDayStatus({ status: 'ready', amounts });
-        setLottoPreviousDay(amounts);
+        const previousDay = latest ?? NO_LAST_REPORT;
+        setPreviousDayStatus({ status: 'ready', previousDay });
+        setLottoPreviousDay(previousDay);
       } catch (error) {
         if (cancelled || useManagerShiftStore.getState().lottoPreviousDay) {
           return;
@@ -75,13 +75,14 @@ export function useLottoReportsForm({
     setAttempt((n) => n + 1);
   };
 
-  const rows = useWatch({ control: form.control, name: 'rows' });
-  const { calculated, previousDay, net } = calculateReports(
-    rows,
-    previousDayStatus.status === 'ready'
-      ? previousDayStatus.amounts
-      : ZERO_INPUTS,
-  );
+  const [dayEndAt, rows] = useWatch({
+    control: form.control,
+    name: ['dayEndAt', 'rows'],
+  });
+  const lastReport =
+    previousDayStatus.status === 'ready' ? previousDayStatus.previousDay : null;
+  const calculation = calculateReports({ dayEndAt, rows }, lastReport);
+  const periodError = periodProblem(lastReport, dayEndAt);
 
   // Nothing is checked here: the slips are checked when the day is posted.
   const handleSubmit = (event: FormEvent<HTMLFormElement>): void => {
@@ -92,9 +93,9 @@ export function useLottoReportsForm({
   return {
     form,
     handleSubmit,
-    calculated,
-    previousDay,
-    net,
+    calculation,
+    lastReport,
+    periodError,
     previousDayStatus,
     retryPreviousDay,
   };

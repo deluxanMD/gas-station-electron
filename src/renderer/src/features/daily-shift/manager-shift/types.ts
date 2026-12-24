@@ -46,9 +46,6 @@ export interface ScratchTicketsData {
   totalAmountCents: number;
 }
 
-// The OLG slips the manager copies figures from.
-export type LottoColumn = 'yesterday' | 'fullDay' | 'dayEnd';
-
 export type LottoInputRow =
   | 'onlineNetSales'
   | 'onlineCashRedem'
@@ -67,15 +64,28 @@ export type LottoInputRow =
   | 'freeInstant'
   | 'activations';
 
+// The last saved report's day-end slip: where this report's period starts.
+export interface LottoPreviousDay {
+  amounts: Record<LottoInputRow, number>; // cents
+  reportDate: string | null; // YYYY-MM-DD
+  reportTime: string | null; // HH:mm
+}
+
+// A full day's report for a day that ended at a midnight inside the period.
+export interface LottoFullDay {
+  date: string; // YYYY-MM-DD
+  amounts: Record<LottoInputRow, number>; // cents
+}
+
 export interface LottoReportsData {
-  dates: Record<LottoColumn, string>; // YYYY-MM-DD, '' when not entered
-  reportTimes: Record<LottoColumn, string>; // HH:mm, '' when not entered
-  columns: Record<LottoColumn, Record<LottoInputRow, number>>; // cents
-  // The previous day's day-end figures this report was netted against (cents).
-  previousDay: Record<LottoInputRow, number>;
-  // Terminal net for the day: day-end slip minus the previous day's.
+  dayEndDate: string; // YYYY-MM-DD
+  dayEndTime: string; // HH:mm
+  dayEnd: Record<LottoInputRow, number>; // cents
+  fullDays: LottoFullDay[];
+  previousDay: LottoPreviousDay;
+  // Terminal net: full days plus the day-end slip, less the last report's.
   netTerminalCents: number;
-  // Net (day end less previous day) figures the reconciliation needs.
+  // Net figures the reconciliation needs.
   netOnlineCents: number;
   cashRedemCents: number; // On-Line + Sports + Instant cash redemptions
   activationsCents: number;
@@ -132,9 +142,9 @@ export interface ManagerShiftState {
   // Set once the final check has found something to fix, so each step shows what is wrong in it.
   showErrors: boolean;
   setShowErrors: (showErrors: boolean) => void;
-  // The previous day's day-end slip, loaded by the Lotto Reports step; the reports are netted against it.
-  lottoPreviousDay: Record<LottoInputRow, number> | null;
-  setLottoPreviousDay: (amounts: Record<LottoInputRow, number>) => void;
+  // The last report's day-end slip, loaded by the Lotto Reports step; the reports are netted against it.
+  lottoPreviousDay: LottoPreviousDay | null;
+  setLottoPreviousDay: (previousDay: LottoPreviousDay) => void;
   // Clears everything once a shift is posted, so the next one starts fresh.
   reset: () => void;
   // The day's shifts that have tills, which finishing approves, and the submissions assigned to them.

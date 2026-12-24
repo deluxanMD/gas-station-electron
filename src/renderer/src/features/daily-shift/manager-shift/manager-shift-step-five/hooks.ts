@@ -4,7 +4,7 @@ import { useForm, useWatch } from 'react-hook-form';
 import { useCashierShiftStore } from '@/features/daily-shift/cashier-shift/cashier-shift-store';
 import {
   buildLottoReports,
-  ZERO_INPUTS,
+  NO_LAST_REPORT,
 } from '@/features/daily-shift/manager-shift/manager-shift-step-four/calculate';
 import { buildScratchTickets } from '@/features/daily-shift/manager-shift/manager-shift-step-three/calculate';
 import { useManagerShiftStore } from '@/features/daily-shift/manager-shift/manager-shift-store';
@@ -71,7 +71,7 @@ export function useLottoReconciliationForm({
     ? buildScratchTickets(drafts.scratchTickets, visibleBills)
     : null;
   const lottoReports = drafts.lottoReports
-    ? buildLottoReports(drafts.lottoReports, lottoPreviousDay ?? ZERO_INPUTS)
+    ? buildLottoReports(drafts.lottoReports, lottoPreviousDay ?? NO_LAST_REPORT)
     : null;
   const figures = calculateFigures(scratchTickets, lottoReports, {
     bullock,
