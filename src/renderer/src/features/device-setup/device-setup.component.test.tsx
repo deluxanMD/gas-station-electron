@@ -76,7 +76,11 @@ describe('Device setup (real browser)', () => {
 
     await expect.element(modules()).toBeVisible();
     expect(window.api.device.markNotATill).toHaveBeenCalled();
-    expect(fetch).not.toHaveBeenCalled();
+    // No till is asked for; the home screen may then ask about dip requests.
+    expect(fetch).not.toHaveBeenCalledWith(
+      expect.stringContaining('/tills'),
+      expect.anything(),
+    );
   });
 
   it('shows why a till could not be set up and stays on the setup', async () => {

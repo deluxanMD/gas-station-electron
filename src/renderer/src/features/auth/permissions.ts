@@ -42,6 +42,10 @@ export const ACCESS = {
   dispatch: {
     view: [UserRole.Owner, UserRole.Manager, UserRole.Dispatch],
   },
+  // Entering a dip that dispatch has asked for, at this computer's site.
+  'dip-request': {
+    view: [UserRole.Manager, UserRole.Supervisor],
+  },
   'fuel-p-and-l': {
     view: [UserRole.Owner, UserRole.Manager, UserRole.Accounting],
   },

@@ -2,6 +2,7 @@ import type { JSX } from 'react';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { useScratchBillSettings } from './hooks';
+import { DeviceSiteCard } from '@/features/configuration/device-site';
 import type { ConfigurationScreenProps } from './types';
 
 export function ConfigurationScreen({
@@ -17,6 +18,7 @@ export function ConfigurationScreen({
           Back to home
         </Button>
       </div>
+      <DeviceSiteCard />
       <Card className="max-w-xl">
         <CardHeader>
           <CardTitle className="text-xl font-semibold">

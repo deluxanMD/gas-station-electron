@@ -73,6 +73,8 @@ const device: DeviceApi = {
   getTill: () => ipcRenderer.invoke(IpcChannel.DeviceGetTill),
   setTill: (tillNumber) =>
     ipcRenderer.invoke(IpcChannel.DeviceSetTill, tillNumber),
+  getSite: () => ipcRenderer.invoke(IpcChannel.DeviceGetSite),
+  setSite: (siteId) => ipcRenderer.invoke(IpcChannel.DeviceSetSite, siteId),
 };
 
 const api = { outbox, session, sync, shifts, credentials, cache, device };

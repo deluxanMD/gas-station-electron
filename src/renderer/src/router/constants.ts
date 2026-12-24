@@ -6,10 +6,12 @@ export const ROUTES = {
   dailyShift: '/daily-shift',
   syncIssues: '/sync-issues',
   configuration: '/configuration',
+  dispatch: '/dispatch',
 } as const;
 
 // Modules without a path are not built yet, so their cards stay inert.
 export const MODULE_PATHS: Partial<Record<ModuleId, string>> = {
   'daily-shift': ROUTES.dailyShift,
   configuration: ROUTES.configuration,
+  dispatch: ROUTES.dispatch,
 };

@@ -17,6 +17,11 @@ import { consolidate } from './consolidate';
 
 const SHIFT_CLOSE_ENTITY = 'shift-close';
 const SHIFT_CLOSE_PATH = 'shifts/{shiftId}/close';
+// Day records the server keeps per site.
+const SITE_RECORD_PATHS: ReadonlySet<string> = new Set([
+  'fuel-dips',
+  'fuel-deliveries',
+]);
 
 interface LocalShiftRow {
   client_id: string;
@@ -73,7 +78,14 @@ export class LocalShifts {
     private readonly outbox: Outbox,
     private readonly now: () => Date = () => new Date(),
     private readonly newId: () => string = randomUUID,
+    private readonly siteId: () => number | null = () => null,
   ) {}
+
+  // What says which site a record is from; nothing when this computer has not been told.
+  private site(): { siteId?: number } {
+    const siteId = this.siteId();
+    return siteId === null ? {} : { siteId };
+  }
 
   current(userId: number): LocalShift | null {
     const row = this.db
@@ -106,7 +118,14 @@ export class LocalShifts {
         entity: SHIFT_START_ENTITY,
         method: 'POST',
         path: 'shifts',
-        payload: { userId, clientId, startTime, ...till, businessDate },
+        payload: {
+          userId,
+          clientId,
+          startTime,
+          ...till,
+          businessDate,
+          ...this.site(),
+        },
       });
       return this.get(clientId);
     })();
@@ -214,7 +233,9 @@ export class LocalShifts {
           entity: write.entity,
           method: 'POST',
           path: write.path,
-          payload: write.payload,
+          payload: SITE_RECORD_PATHS.has(write.path)
+            ? { ...write.payload, ...this.site() }
+            : write.payload,
         });
       }
     })();
