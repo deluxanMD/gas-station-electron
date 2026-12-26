@@ -29,6 +29,10 @@ export const ACCESS = {
   'till-setup': {
     view: [UserRole.Manager, UserRole.Supervisor],
   },
+  // Onboarding a site and its tanks.
+  'site-onboarding': {
+    view: [UserRole.Admin],
+  },
   // Shop settings, such as which scratch ticket bills the manager's step shows.
   configuration: {
     view: [UserRole.Manager],

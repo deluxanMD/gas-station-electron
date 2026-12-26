@@ -7,6 +7,7 @@ import { DispatchRoute } from './DispatchRoute';
 import { HomeRoute } from './HomeRoute';
 import { LoginRoute } from './LoginRoute';
 import { RequireAuth } from './require-auth';
+import { SitesRoute } from './SitesRoute';
 import { SyncIssuesRoute } from './SyncIssuesRoute';
 import { RequirePermission } from './require-permission';
 import { ROUTES } from './constants';
@@ -41,6 +42,13 @@ export function AppRouter(): JSX.Element {
               element={<RequirePermission module="dispatch" action="view" />}
             >
               <Route path={ROUTES.dispatch} element={<DispatchRoute />} />
+            </Route>
+            <Route
+              element={
+                <RequirePermission module="site-onboarding" action="view" />
+              }
+            >
+              <Route path={ROUTES.sites} element={<SitesRoute />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to={ROUTES.home} replace />} />

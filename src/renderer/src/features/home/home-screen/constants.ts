@@ -8,6 +8,7 @@ export const MODULES = [
   { id: 'fuel-pricing', title: 'Fuel Pricing' },
   { id: 'dispatch', title: 'Dispatch' },
   { id: 'fuel-p-and-l', title: 'Fuel P&L' },
+  { id: 'site-onboarding', title: 'Sites' },
 ] as const satisfies readonly { id: ModuleId; title: string }[];
 
 export const DAILY_SHIFT_MODULE_ID = 'daily-shift';

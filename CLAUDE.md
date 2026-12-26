@@ -24,6 +24,8 @@ Always run `typecheck` and `lint` after changes. Don't claim a UI change works u
 
 Each computer belongs to a site (`DeviceSettings`, chosen by a manager under Configuration; unset means the first site). The main process adds its `siteId` to shift starts and to the fuel dip and delivery day records. Dispatch (`features/dispatch`) is online only. A supervisor or manager sees a banner (`features/dip-request`) when dispatch asks their site for a dip.
 
+Onboarding: an `ADMIN` account adds sites and their tanks (capacity, safe fill, buffer volume) under Sites (`features/site-onboarding`, online only). Admins cannot be registered; the API's `npm run seed:admin` creates the demo one.
+
 Organize renderer code by feature, not by file type:
 
 ```
