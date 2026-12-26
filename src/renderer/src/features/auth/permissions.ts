@@ -33,6 +33,10 @@ export const ACCESS = {
   'site-onboarding': {
     view: [UserRole.Admin],
   },
+  // The trucks and trailers dispatch plans with.
+  fleet: {
+    view: [UserRole.Admin],
+  },
   // Shop settings, such as which scratch ticket bills the manager's step shows.
   configuration: {
     view: [UserRole.Manager],

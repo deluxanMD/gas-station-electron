@@ -43,6 +43,14 @@ export const saveRecord = (
     ? send(resource, 'POST', body)
     : send(`${resource}/${id}`, 'PUT', body);
 
+// Refused for a truck or trailer that a trip names: that one can only be switched off.
+export const deleteRecord = async (
+  resource: 'trucks' | 'trailers',
+  id: number,
+): Promise<void> => {
+  await apiRequest(`${resource}/${id}`, { method: 'DELETE' });
+};
+
 export const fetchOutages = (): Promise<Outage[]> => send('equipment-outages');
 
 export const createOutage = (body: Omit<Outage, 'id'>): Promise<Outage> =>
