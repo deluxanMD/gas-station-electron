@@ -47,4 +47,22 @@ describe('Dashboard', () => {
       '4.5 days',
     ]);
   });
+
+  it('marks only the sites that are running low as ready to delivery', async () => {
+    const site = {
+      lastDipAt: null,
+      dipRequestedAt: null,
+      tanks: [],
+    };
+    vi.mocked(fetchForecasts).mockResolvedValue([
+      { ...site, siteId: 1, siteName: 'Low', daysToRunout: 3 },
+      { ...site, siteId: 2, siteName: 'Stocked', daysToRunout: 3.1 },
+      { ...site, siteId: 3, siteName: 'Unknown', daysToRunout: null },
+    ]);
+
+    render(<Dashboard />);
+
+    const label = await screen.findByText('Ready to delivery');
+    expect(label.parentElement).toHaveTextContent('Low');
+  });
 });

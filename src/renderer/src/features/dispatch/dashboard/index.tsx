@@ -44,6 +44,11 @@ export function Dashboard(): JSX.Element {
                   Last dip: {formatInstant(site.lastDipAt)}
                   {site.dipRequestedAt ? ' · dip requested' : ''}
                 </p>
+                {isLow(site.daysToRunout) && (
+                  <p className="rounded-md bg-info px-3 py-1 text-sm font-semibold text-info-foreground">
+                    Ready to delivery
+                  </p>
+                )}
                 <p
                   className={cn(
                     'rounded-md px-3 py-1 text-sm font-semibold',
