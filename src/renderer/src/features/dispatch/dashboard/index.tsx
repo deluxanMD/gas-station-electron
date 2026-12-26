@@ -44,6 +44,11 @@ export function Dashboard(): JSX.Element {
                   Last dip: {formatInstant(site.lastDipAt)}
                   {site.dipRequestedAt ? ' · dip requested' : ''}
                 </p>
+                {isLow(site.daysToRunout) && (
+                  <p className="rounded-md bg-info px-3 py-1 text-sm font-semibold text-info-foreground">
+                    Ready to delivery
+                  </p>
+                )}
                 <p
                   className={cn(
                     'rounded-md px-3 py-1 text-sm font-semibold',
@@ -60,11 +65,10 @@ export function Dashboard(): JSX.Element {
                   <TableHeader>
                     <TableRow>
                       <TableHead>Tank</TableHead>
-                      <TableHead>Estimated volume</TableHead>
-                      <TableHead>90% ullage (last dip)</TableHead>
-                      <TableHead>Room to send</TableHead>
-                      <TableHead>Sales per day</TableHead>
-                      <TableHead>Runs out in</TableHead>
+                      <TableHead>TC volume</TableHead>
+                      <TableHead>90% ullage</TableHead>
+                      <TableHead>Average sales per day</TableHead>
+                      <TableHead>Days to runout</TableHead>
                     </TableRow>
                   </TableHeader>
                   <TableBody>
@@ -73,12 +77,11 @@ export function Dashboard(): JSX.Element {
                         <TableCell className="font-medium">
                           {PRODUCT_LABELS[tank.product]}
                         </TableCell>
-                        <TableCell>{formatLitres(tank.volumeLitres)}</TableCell>
                         <TableCell>
-                          {formatLitres(tank.dipUllage90Litres)}
+                          {formatLitres(tank.dipTcVolumeLitres)}
                         </TableCell>
                         <TableCell>
-                          {formatLitres(tank.availableLitres)}
+                          {formatLitres(tank.dipUllage90Litres)}
                         </TableCell>
                         <TableCell>
                           {formatLitres(tank.avgDailySalesLitres)}

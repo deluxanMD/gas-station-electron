@@ -20,6 +20,7 @@ const FORECASTS: SiteForecast[] = [
       {
         product: FuelProduct.Regular,
         volumeLitres: 0,
+        dipTcVolumeLitres: 0,
         dipUllage90Litres: 10_000,
         availableLitres: 10_000,
         avgDailySalesLitres: null,
