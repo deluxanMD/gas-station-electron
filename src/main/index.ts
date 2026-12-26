@@ -73,9 +73,14 @@ app
     const db = openDatabase(join(app.getPath('userData'), 'gas-station.db'));
     const outbox = new Outbox(db);
     registerOutboxIpc(outbox);
-    registerShiftsIpc(new LocalShifts(db, outbox));
+    const deviceSettings = new DeviceSettings(db);
+    registerShiftsIpc(
+      new LocalShifts(db, outbox, undefined, undefined, () =>
+        deviceSettings.siteId(),
+      ),
+    );
     registerCacheIpc(new DeviceCache(db));
-    registerDeviceIpc(new DeviceSettings(db));
+    registerDeviceIpc(deviceSettings);
 
     // Sends the queued writes whenever the server can be reached, whichever screen is open.
     const config = readSyncConfig({

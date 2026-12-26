@@ -5,6 +5,7 @@ import type { DeviceKind } from '../../shared/ipc';
 const TILL_KEY = 'till_number';
 const DEVICE_ID_KEY = 'device_id';
 const OFFICE_KEY = 'not_a_till';
+const SITE_KEY = 'site_id';
 
 // What is true of this computer rather than of whoever is signed in on it.
 export class DeviceSettings {
@@ -24,6 +25,15 @@ export class DeviceSettings {
          ON CONFLICT (key) DO UPDATE SET value = excluded.value`,
       )
       .run(key, value);
+  }
+
+  siteId(): number | null {
+    const value = this.read(SITE_KEY);
+    return value === null ? null : Number(value);
+  }
+
+  setSiteId(siteId: number): void {
+    this.write(SITE_KEY, String(siteId));
   }
 
   // How the server tells this computer from the others; made once and kept.

@@ -3,6 +3,7 @@ import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Can } from '@/features/auth/can';
 import { DeviceSetup } from '@/features/device-setup';
+import { DipRequestBanner } from '@/features/dip-request/banner';
 import { useDeviceSetup } from '@/features/device-setup/hooks';
 import { ShiftStatus } from '@/features/home/shift-status';
 import { useModuleSelection, useShiftHeader, useVisibleModules } from './hooks';
@@ -36,6 +37,11 @@ export function HomeScreen({
           </Button>
         </div>
       </section>
+      {setup.state.status === 'settled' ? (
+        <Can module="dip-request" action="view">
+          <DipRequestBanner />
+        </Can>
+      ) : null}
       {setup.state.status === 'needed' ? <DeviceSetup setup={setup} /> : null}
       {setup.state.status === 'settled' ? (
         <section className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">

@@ -388,3 +388,23 @@ describe('LocalShifts.saveDay', () => {
     expect(outbox.list()).toHaveLength(0);
   });
 });
+
+describe('LocalShifts at a site', () => {
+  it('names the site on the shift start and on the records kept per site', () => {
+    const atSite = new LocalShifts(db, outbox, undefined, undefined, () => 7);
+
+    atSite.start(4, TILL_1);
+    atSite.saveDay({
+      userId: 4,
+      writes: [
+        { entity: 'fuel-dip', path: 'fuel-dips', payload: { userId: 4 } },
+        { entity: 'lotto-report', path: 'lotto-reports', payload: {} },
+      ],
+    });
+
+    const [start, dip, lotto] = outbox.list();
+    expect(start.payload).toMatchObject({ siteId: 7 });
+    expect(dip.payload).toEqual({ userId: 4, siteId: 7 });
+    expect(lotto.payload).toEqual({});
+  });
+});

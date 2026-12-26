@@ -7,9 +7,12 @@ export async function fetchFuelVariance(
   from: string,
   to: string,
 ): Promise<FuelVarianceDay[]> {
-  return cachedRead(`fuel-variance|${from}|${to}`, async () => {
+  // The figures are those of the station this computer is at.
+  const siteId = (await window.api?.device.getSite()) ?? null;
+  const site = siteId === null ? '' : `&siteId=${siteId}`;
+  return cachedRead(`fuel-variance|${from}|${to}${site}`, async () => {
     const body = await apiRequest<FuelVarianceResponse>(
-      `fuel-variance?from=${from}&to=${to}`,
+      `fuel-variance?from=${from}&to=${to}${site}`,
       undefined,
       'Unable to load the fuel figures.',
     );

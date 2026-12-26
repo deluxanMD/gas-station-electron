@@ -28,6 +28,8 @@ export const IpcChannel = {
   DeviceMarkNotATill: 'device:mark-not-a-till',
   DeviceGetTill: 'device:get-till',
   DeviceSetTill: 'device:set-till',
+  DeviceGetSite: 'device:get-site',
+  DeviceSetSite: 'device:set-site',
 } as const;
 
 export type OutboxStatus =
@@ -161,7 +163,7 @@ export interface FinishShiftInput {
 }
 
 // Records that belong to a business day rather than a shift (the supervisor's and manager's). Each payload names its
-// own user and `businessDate`; nothing is added to it.
+// own user and `businessDate`; only this computer's site is added, to the records that are kept per site.
 export interface SaveDayInput {
   userId: number;
   writes: ShiftWriteInput[];
@@ -246,6 +248,10 @@ export interface DeviceApi {
   getTill: () => Promise<number | null>;
   // Keeps the number the server gave. It never changes afterwards; another number is refused.
   setTill: (tillNumber: number) => Promise<void>;
+  // Which site (station) this computer is at; null until a manager has said, which the server reads as the first.
+  getSite: () => Promise<number | null>;
+  // Unlike the till it can be changed, e.g. when a computer is moved.
+  setSite: (siteId: number) => Promise<void>;
 }
 
 export interface ShiftOwner {

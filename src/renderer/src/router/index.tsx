@@ -3,6 +3,7 @@ import { HashRouter, Navigate, Route, Routes } from 'react-router';
 import { AppLayout } from '@/components/app-layout';
 import { DailyShiftRoute } from './DailyShiftRoute';
 import { ConfigurationRoute } from './ConfigurationRoute';
+import { DispatchRoute } from './DispatchRoute';
 import { HomeRoute } from './HomeRoute';
 import { LoginRoute } from './LoginRoute';
 import { RequireAuth } from './require-auth';
@@ -35,6 +36,11 @@ export function AppRouter(): JSX.Element {
                 path={ROUTES.configuration}
                 element={<ConfigurationRoute />}
               />
+            </Route>
+            <Route
+              element={<RequirePermission module="dispatch" action="view" />}
+            >
+              <Route path={ROUTES.dispatch} element={<DispatchRoute />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to={ROUTES.home} replace />} />

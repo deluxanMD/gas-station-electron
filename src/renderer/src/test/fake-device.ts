@@ -76,6 +76,8 @@ export function installFakeDevice(
       ),
       getTill: vi.fn(() => Promise.resolve(till)),
       setTill: vi.fn(() => Promise.resolve()),
+      getSite: vi.fn(() => Promise.resolve(null)),
+      setSite: vi.fn(() => Promise.resolve()),
     },
     credentials: {
       remember: vi.fn(() => Promise.resolve()),
