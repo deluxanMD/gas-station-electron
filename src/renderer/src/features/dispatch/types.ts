@@ -1,10 +1,19 @@
 import type { EquipmentType, FuelProduct, TripStatus } from './constants';
 
+export interface SiteTank {
+  tankNumber: number;
+  product: FuelProduct;
+  capacityLitres: number;
+  safeFillLitres: number;
+  bufferLitres: number;
+}
+
 export interface Site {
   id: number;
   name: string;
   address: string | null;
   active: boolean;
+  tanks: SiteTank[];
 }
 
 export interface Driver {

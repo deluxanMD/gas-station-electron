@@ -30,7 +30,7 @@ describe('decodeToken', () => {
       userId: 'alice',
       userRole: null,
     });
-    expect(decodeToken(makeToken({ sub: 'alice', role: 'ADMIN' }))).toEqual({
+    expect(decodeToken(makeToken({ sub: 'alice', role: 'ROOT' }))).toEqual({
       userId: 'alice',
       userRole: null,
     });
