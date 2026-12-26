@@ -38,6 +38,7 @@ export interface Outage {
 export interface TankForecast {
   product: FuelProduct;
   volumeLitres: number | null;
+  dipTcVolumeLitres: number | null;
   dipUllage90Litres: number | null;
   availableLitres: number | null;
   avgDailySalesLitres: number | null;
