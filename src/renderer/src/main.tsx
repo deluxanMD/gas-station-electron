@@ -1,3 +1,5 @@
+// First, so it applies before any schema parses.
+import '@/lib/zod-config';
 import React from 'react';
 import ReactDOM from 'react-dom/client';
 import '../assets/main.css';

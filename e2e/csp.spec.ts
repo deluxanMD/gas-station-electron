@@ -29,6 +29,22 @@ test('the page may only talk to the API address it was built for', async () => {
   expect(policy).not.toContain('__API_ORIGIN__');
   expect(policy).toContain("object-src 'none'");
 
+  // The app itself breaks no rule of its own policy while it starts. Reloaded so the listener is there from the start.
+  await app.context().addInitScript(() => {
+    const seen: string[] = [];
+    Object.assign(window, { cspViolations: seen });
+    document.addEventListener('securitypolicyviolation', (event) => {
+      seen.push(`${event.violatedDirective} ${event.blockedURI}`);
+    });
+  });
+  await page.reload();
+  await expect(page.getByText('Gas Station Portal').first()).toBeVisible();
+  expect(
+    await page.evaluate(
+      () => (window as unknown as { cspViolations: string[] }).cspViolations,
+    ),
+  ).toEqual([]);
+
   // Anything else is blocked by the browser itself, not just by the app's own code.
   const blocked = await page.evaluate(async () => {
     const violations: string[] = [];
