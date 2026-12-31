@@ -33,6 +33,10 @@ export const ACCESS = {
   'site-onboarding': {
     view: [UserRole.Admin],
   },
+  // The drivers dispatch plans with.
+  drivers: {
+    view: [UserRole.Admin],
+  },
   // The trucks and trailers dispatch plans with.
   fleet: {
     view: [UserRole.Admin],

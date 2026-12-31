@@ -9,6 +9,7 @@ export const MODULES = [
   { id: 'dispatch', title: 'Dispatch' },
   { id: 'fuel-p-and-l', title: 'Fuel P&L' },
   { id: 'site-onboarding', title: 'Sites' },
+  { id: 'drivers', title: 'Drivers' },
   { id: 'fleet', title: 'Trucks & Trailers' },
 ] as const satisfies readonly { id: ModuleId; title: string }[];
 

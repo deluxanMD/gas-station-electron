@@ -9,6 +9,7 @@ export const ROUTES = {
   dispatch: '/dispatch',
   sites: '/sites',
   fleet: '/fleet',
+  drivers: '/drivers',
 } as const;
 
 // Modules without a path are not built yet, so their cards stay inert.
@@ -18,4 +19,5 @@ export const MODULE_PATHS: Partial<Record<ModuleId, string>> = {
   dispatch: ROUTES.dispatch,
   'site-onboarding': ROUTES.sites,
   fleet: ROUTES.fleet,
+  drivers: ROUTES.drivers,
 };
