@@ -4,6 +4,7 @@ import { AppLayout } from '@/components/app-layout';
 import { DailyShiftRoute } from './DailyShiftRoute';
 import { ConfigurationRoute } from './ConfigurationRoute';
 import { DispatchRoute } from './DispatchRoute';
+import { FleetRoute } from './FleetRoute';
 import { HomeRoute } from './HomeRoute';
 import { LoginRoute } from './LoginRoute';
 import { RequireAuth } from './require-auth';
@@ -49,6 +50,9 @@ export function AppRouter(): JSX.Element {
               }
             >
               <Route path={ROUTES.sites} element={<SitesRoute />} />
+            </Route>
+            <Route element={<RequirePermission module="fleet" action="view" />}>
+              <Route path={ROUTES.fleet} element={<FleetRoute />} />
             </Route>
           </Route>
           <Route path="*" element={<Navigate to={ROUTES.home} replace />} />

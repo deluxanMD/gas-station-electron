@@ -9,11 +9,14 @@ import {
 import { useLoad } from '@/features/dispatch/hooks';
 import { Loaded } from '@/features/dispatch/load-state';
 import { RecordList } from '@/features/dispatch/record-form';
+import { LitreChips } from '@/features/dispatch/record-form/chip-list';
 import { plainBody, trailerBody } from './body';
 import {
   DRIVER_FIELDS,
   SITE_FIELDS,
+  TRAILER_COLUMNS,
   TRAILER_FIELDS,
+  TRUCK_COLUMNS,
   TRUCK_FIELDS,
 } from './constants';
 import type { SetupData } from './types';
@@ -34,9 +37,10 @@ export function Setup(): JSX.Element {
   return (
     <Loaded load={load}>
       {({ drivers, trucks, trailers, sites }) => (
-        <div className="max-w-3xl space-y-4">
+        <div className="max-w-4xl space-y-4">
           <RecordList
             noun="driver"
+            columns={['Phone', 'Email']}
             fields={DRIVER_FIELDS}
             toBody={plainBody}
             save={(id, body) => saveRecord('drivers', id, body)}
@@ -45,7 +49,7 @@ export function Setup(): JSX.Element {
               id: d.id,
               active: d.active,
               title: d.name,
-              detail: [d.phone, d.email].filter(Boolean).join(' · '),
+              cells: [d.phone, d.email],
               values: {
                 name: d.name,
                 phone: d.phone ?? '',
@@ -55,6 +59,7 @@ export function Setup(): JSX.Element {
           />
           <RecordList
             noun="truck"
+            columns={TRUCK_COLUMNS}
             fields={TRUCK_FIELDS}
             toBody={plainBody}
             save={(id, body) => saveRecord('trucks', id, body)}
@@ -63,12 +68,13 @@ export function Setup(): JSX.Element {
               id: t.id,
               active: t.active,
               title: t.unitNumber,
-              detail: t.plate ?? '',
+              cells: [t.plate],
               values: { unitNumber: t.unitNumber, plate: t.plate ?? '' },
             }))}
           />
           <RecordList
             noun="trailer"
+            columns={TRAILER_COLUMNS}
             fields={TRAILER_FIELDS}
             toBody={trailerBody}
             save={(id, body) => saveRecord('trailers', id, body)}
@@ -77,7 +83,10 @@ export function Setup(): JSX.Element {
               id: t.id,
               active: t.active,
               title: t.unitNumber,
-              detail: `${t.compartmentLitres.join(' / ')} L`,
+              cells: [
+                t.plate,
+                <LitreChips key="sizes" sizes={t.compartmentLitres} />,
+              ],
               values: {
                 unitNumber: t.unitNumber,
                 plate: t.plate ?? '',
@@ -87,6 +96,7 @@ export function Setup(): JSX.Element {
           />
           <RecordList
             noun="site"
+            columns={['Address']}
             fields={SITE_FIELDS}
             toBody={plainBody}
             save={(id, body) => saveRecord('sites', id, body)}
@@ -95,7 +105,7 @@ export function Setup(): JSX.Element {
               id: s.id,
               active: s.active,
               title: s.name,
-              detail: s.address ?? '',
+              cells: [s.address],
               values: { name: s.name, address: s.address ?? '' },
             }))}
           />

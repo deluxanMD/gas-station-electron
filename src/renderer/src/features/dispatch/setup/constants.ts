@@ -16,10 +16,14 @@ export const TRAILER_FIELDS: RecordField[] = [
   {
     name: 'compartmentLitres',
     label: 'Compartment sizes in litres, in order',
+    type: 'litres',
     required: true,
-    placeholder: '12000, 8000, 10000',
+    placeholder: 'Type a size, e.g. 12000',
   },
 ];
+
+export const TRUCK_COLUMNS = ['Plate'];
+export const TRAILER_COLUMNS = ['Plate', 'Compartments'];
 
 export const SITE_FIELDS: RecordField[] = [
   { name: 'name', label: 'Name', required: true },
