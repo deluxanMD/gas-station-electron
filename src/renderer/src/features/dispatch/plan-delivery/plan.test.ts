@@ -128,3 +128,9 @@ describe('isOutOfRotation', () => {
     );
   });
 });
+
+describe('a plan with no load', () => {
+  it('is refused', () => {
+    expect(build({ ...draft(), loads: [] })).toEqual({ error: 'Add a load.' });
+  });
+});

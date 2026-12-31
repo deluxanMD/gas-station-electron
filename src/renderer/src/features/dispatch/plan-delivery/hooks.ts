@@ -4,25 +4,28 @@ import {
   fetchDrivers,
   fetchForecasts,
   fetchOutages,
+  fetchSites,
   fetchTrailers,
   fetchTrucks,
 } from '@/features/dispatch/api';
 import { useAction, useLoad } from '@/features/dispatch/hooks';
 import type { UseLoad } from '@/features/dispatch/types';
 import { localDateString } from '@/lib/date';
-import { EMPTY_COMPARTMENT } from './constants';
+import { EMPTY_COMPARTMENT, MAX_LOADS } from './constants';
 import { buildTripRequest } from './plan';
 import type { LoadDraft, PlanDraft, PlanOptions } from './types';
 
 async function fetchPlanOptions(): Promise<PlanOptions> {
-  const [drivers, trucks, trailers, outages, forecasts] = await Promise.all([
-    fetchDrivers(),
-    fetchTrucks(),
-    fetchTrailers(),
-    fetchOutages(),
-    fetchForecasts(),
-  ]);
-  return { drivers, trucks, trailers, outages, forecasts };
+  const [drivers, trucks, trailers, outages, forecasts, sites] =
+    await Promise.all([
+      fetchDrivers(),
+      fetchTrucks(),
+      fetchTrailers(),
+      fetchOutages(),
+      fetchForecasts(),
+      fetchSites(),
+    ]);
+  return { drivers, trucks, trailers, outages, forecasts, sites };
 }
 
 export const usePlanOptions = (): UseLoad<PlanOptions> =>
@@ -42,6 +45,7 @@ export function usePlanForm(
 ): {
   draft: PlanDraft;
   capacities: number[];
+  canAddLoad: boolean;
   setField: (
     field: 'plannedDate' | 'origin' | 'truckId' | 'driverId',
     value: string,
@@ -60,7 +64,7 @@ export function usePlanForm(
     truckId: '',
     trailerId: '',
     driverId: '',
-    loads: [newLoad(0)],
+    loads: [],
   }));
   const [problem, setProblem] = useState<string | null>(null);
   const action = useAction();
@@ -82,6 +86,11 @@ export function usePlanForm(
   return {
     draft,
     capacities,
+    // A load is filled by the trailer's compartments, so both have to be known.
+    canAddLoad:
+      draft.driverId !== '' &&
+      draft.trailerId !== '' &&
+      draft.loads.length < MAX_LOADS,
     setField: (field, value) => setDraft((d) => ({ ...d, [field]: value })),
     // Compartments belong to the trailer, so another trailer starts them over.
     setTrailer: (trailerId) =>

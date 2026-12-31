@@ -2,6 +2,7 @@ import type { FuelProduct } from '@/features/dispatch/constants';
 import type {
   Driver,
   Outage,
+  Site,
   SiteForecast,
   Trailer,
   Truck,
@@ -37,6 +38,7 @@ export interface PlanOptions {
   trailers: Trailer[];
   outages: Outage[];
   forecasts: SiteForecast[];
+  sites: Site[];
 }
 
 export interface PlanDeliveryProps {
@@ -53,6 +55,7 @@ export interface LoadCardProps {
   capacities: number[];
   loads: LoadDraft[];
   forecasts: SiteForecast[];
+  sites: Site[];
   onChange: (load: LoadDraft) => void;
-  onRemove?: () => void;
+  onRemove: () => void;
 }
