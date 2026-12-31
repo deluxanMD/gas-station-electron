@@ -47,6 +47,21 @@ export function roomFor(
 export const isUsed = (c: CompartmentDraft): boolean =>
   c.product !== '' || c.siteId !== '' || c.litres !== '';
 
+// What is wrong with one compartment that has something in it, or null. `room` is what its site can still take.
+export function compartmentProblem(
+  c: CompartmentDraft,
+  capacity: number,
+  room: number | null,
+): string | null {
+  const litres = Number(c.litres);
+  if (c.product === '' || c.siteId === '' || !(litres > 0))
+    return 'choose fuel, site and litres.';
+  if (litres > capacity) return `holds ${capacity} L at most.`;
+  return room === null || litres > room
+    ? 'the site does not have the ullage.'
+    : null;
+}
+
 // Returns what is wrong, or the request to send. Compartments left empty are simply not filled.
 export function buildTripRequest(
   draft: PlanDraft,
@@ -59,6 +74,8 @@ export function buildTripRequest(
   if (!draft.truckId || !draft.trailerId || !draft.driverId)
     return { error: 'Choose a truck, trailer and driver.' };
 
+  if (draft.loads.length === 0) return { error: 'Add a load.' };
+
   const loads: CreateTripRequest['loads'] = [];
   for (const [index, load] of draft.loads.entries()) {
     const label = `Load ${index + 1}`;
@@ -67,16 +84,15 @@ export function buildTripRequest(
     const compartments: CreateTripRequest['loads'][number]['compartments'] = [];
     for (const [i, c] of load.compartments.entries()) {
       if (!isUsed(c)) continue;
-      const where = `${label}, compartment ${i + 1}`;
-      const litres = Number(c.litres);
-      if (c.product === '' || c.siteId === '' || !(litres > 0))
-        return { error: `${where}: choose fuel, site and litres.` };
-      if (litres > capacities[i])
-        return { error: `${where}: holds ${capacities[i]} L at most.` };
       const siteId = Number(c.siteId);
-      const room = roomFor(forecasts, draft.loads, siteId, c.product, c);
-      if (room === null || litres > room)
-        return { error: `${where}: the site does not have the ullage.` };
+      const room =
+        c.product === ''
+          ? null
+          : roomFor(forecasts, draft.loads, siteId, c.product, c);
+      const problem = compartmentProblem(c, capacities[i], room);
+      if (problem || c.product === '')
+        return { error: `${label}, compartment ${i + 1}: ${problem}` };
+      const litres = Number(c.litres);
       compartments.push({
         compartmentNumber: i + 1,
         product: c.product,

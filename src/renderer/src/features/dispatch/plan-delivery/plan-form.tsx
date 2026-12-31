@@ -6,7 +6,6 @@ import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { EquipmentType, PRODUCT_LABELS } from '@/features/dispatch/constants';
 import { formatLitres } from '@/features/dispatch/format';
-import { MAX_LOADS } from './constants';
 import { usePlanForm } from './hooks';
 import { LoadCard } from './load-card';
 import { isOutOfRotation, unloadTotals } from './plan';
@@ -93,12 +92,26 @@ export function PlanForm({ options, onPlanned }: PlanFormProps): JSX.Element {
           loads={draft.loads}
           capacities={form.capacities}
           forecasts={options.forecasts}
+          sites={options.sites}
           onChange={form.setLoad}
-          onRemove={
-            draft.loads.length > 1 ? () => form.removeLoad(load.key) : undefined
-          }
+          onRemove={() => form.removeLoad(load.key)}
         />
       ))}
+
+      <div className="flex flex-wrap items-center gap-3">
+        <Button
+          variant="outline"
+          disabled={!form.canAddLoad}
+          onClick={form.addLoad}
+        >
+          Add load
+        </Button>
+        {draft.driverId && draft.trailerId ? null : (
+          <p className="text-sm text-muted-foreground">
+            Choose a trailer and a driver to add a load.
+          </p>
+        )}
+      </div>
 
       <Card>
         <CardHeader>
@@ -129,13 +142,6 @@ export function PlanForm({ options, onPlanned }: PlanFormProps): JSX.Element {
         </p>
       ) : null}
       <div className="flex gap-2">
-        <Button
-          variant="outline"
-          disabled={draft.loads.length >= MAX_LOADS}
-          onClick={form.addLoad}
-        >
-          Add another load
-        </Button>
         <Button disabled={form.busy} onClick={() => void form.submit()}>
           Save delivery plan
         </Button>
